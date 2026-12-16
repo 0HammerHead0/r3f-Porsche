@@ -94,7 +94,7 @@ body{
 
 .circleScroll{
     --knob-dimension: max(14px , 1.5vh);
-    --circle-side: 65vh;
+    --circle-side: min(65vh, 60vw);
     --circle-top: calc(50% - var(--circle-side) / 2);
     --circle-left: calc(65% - var(--circle-side) / 2);
 }
@@ -105,7 +105,7 @@ body{
     width: var(--circle-side);
     top: var(--circle-top);
     left: var(--circle-left);
-    background-image: url(../public/circle.png);
+    background-image: url(/circle.png);
     background-size: cover;
     pointer-events: none;
     opacity: 0.6;
@@ -151,7 +151,7 @@ body{
 
 }
 .mouse{
-    background-image: url(../public/mouse.png);
+    background-image: url(/mouse.png);
     height: 50px;
     width: 50px;
     background-size: cover;
@@ -216,4 +216,43 @@ body{
 }
 .readMore a:hover{
     color:rgba(255, 255, 255, 0.842);
+}
+button { border: 0; padding: 0; background: none; color: inherit; font: inherit; }
+.knob { touch-action: none; cursor: grab; }
+.knob::before { content: ''; position: absolute; inset: -15px; }
+.knob:active { cursor: grabbing; }
+.loading { position: fixed; inset: 0; display: grid; place-items: center; background: #101010; color: white; font: 500 14px Raleway,sans-serif; letter-spacing: .15em; z-index: 99; }
+.ready .loading { display: none; }
+#root:not(.ready) .circleScroll, #root:not(.ready) .footer,
+.playing .circleScroll, .finished .circleScroll, .playing .reset { visibility: hidden; }
+.centerText, .readMore, .mouse { pointer-events: none; transition: opacity 1s, transform 1s; }
+.readMore { visibility: hidden; }
+.share { transition: transform 1s; }
+.finished .share { transform: translateX(80px); }
+.finished .centerText { transform: translateX(5vw); }
+.finished .centerText, .finished .mouse, .finished .readMore { opacity: 1; }
+.finished .readMore { visibility: visible; pointer-events: auto; }
+@media (max-width: 1280px) {
+  #porsche-logo { margin-left: 5vw; }
+  .right { margin-right: 5vw; width: 45%; font-size: 14px; }
+}
+@media (max-width: 760px) {
+  .build-price, .current-offers { display: none; }
+  .right { width: auto; }
+  .centerText { left: 3vw; font-size: 7vw; line-height: 1.1; }
+  .readMore { left: 8vw; top: 74%; font-size: 12px; line-height: 1.2; }
+  .footer { height: 64px; font-size: 14px; }
+}
+@font-face {
+  font-family: Raleway;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/raleway/files/raleway-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: Raleway;
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+  src: url('@fontsource-variable/raleway/files/raleway-latin-wght-italic.woff2') format('woff2');
 }

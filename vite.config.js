@@ -1,7 +1,17 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { viteStaticCopy } from 'vite-plugin-static-copy'
 
-// https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    viteStaticCopy({
+      targets: [
+        {
+          src: 'node_modules/three/examples/jsm/libs/draco/gltf/{draco_decoder.wasm,draco_wasm_wrapper.js,draco_decoder.js}',
+          dest: 'draco',
+        },
+      ],
+    }),
+  ],
 })
