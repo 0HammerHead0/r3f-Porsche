@@ -45,10 +45,15 @@ export function tubeReflections(room) {
         shine += step(0.0,depth) * exp(-d*d/(1.0+aa*aa)) / (1.0+aa);
       }
       float fresnel = pow(1.0-clamp(dot(eye,normal),0.0,1.0), 4.0);
+      #ifdef PUDDLES
+        // Only the wet parts of the floor mirror the fixtures.
+        outgoingLight += vec3(0.88,0.95,1.0) * shine * water * visibility * (0.52 + 1.45 * fresnel);
+      #else
       outgoingLight += vec3(0.88,0.95,1.0) * shine * (0.68+1.1*fresnel);
       // Broad, warm reflection of the illuminated perimeter near the horizon.
       float band = smoothstep(0.015,0.19,ray.y) * (1.0-smoothstep(0.19,0.36,ray.y));
       outgoingLight += vec3(1.0,0.84,0.67)*band*(0.045+0.09*fresnel);
+      #endif
       #include <opaque_fragment>
     `,
       )

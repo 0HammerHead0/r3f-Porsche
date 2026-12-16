@@ -24,15 +24,35 @@ useLoader.preload(THREE.TextureLoader, maps)
 // The HDR contains no car. Use the contact shadow from Cycles to occlude
 // reflections under the chassis without drawing the car a second time.
 function shadeGround(shader) {
-  shader.fragmentShader = shader.fragmentShader.replace(
-    '#include <aomap_fragment>',
-    `
+  shader.defines.PUDDLES = 1
+  shader.fragmentShader = shader.fragmentShader
+    .replace(
+      '#include <roughnessmap_fragment>',
+      `
+      #include <roughnessmap_fragment>
+      // The original puddles occupy the dark plateau in the roughness map.
+      float water = 1.0 - smoothstep(0.425, 0.49, texelRoughness.g);
+      roughnessFactor = mix(roughnessFactor, 0.065, water);
+      diffuseColor.rgb *= mix(vec3(1.0), vec3(0.44, 0.48, 0.52), water);
+    `,
+    )
+    .replace(
+      '#include <normal_fragment_maps>',
+      `
+      vec3 flatNormal = normal;
+      #include <normal_fragment_maps>
+      normal = normalize(mix(normal, flatNormal, 0.96 * water));
+    `,
+    )
+    .replace(
+      '#include <aomap_fragment>',
+      `
     #include <aomap_fragment>
     float visibility = smoothstep(0.04,0.82,lightMapTexel.g);
-    reflectedLight.indirectSpecular *= visibility;
+    reflectedLight.indirectSpecular *= visibility * mix(1.0, 5.5, water);
     reflectedLight.indirectDiffuse *= mix(0.24,1.0,visibility);
   `,
-  )
+    )
 }
 
 function Model() {
@@ -116,6 +136,7 @@ function Model() {
 }
 
 export default function Experience() {
+  const { scene: room } = useGLTF(roomUrl, '/draco/', false)
   const hdr = useLoader(RGBELoader, hdrUrl)
   const [roughness, normal, color, ground] = useLoader(THREE.TextureLoader, maps)
   useLayoutEffect(() => {
@@ -123,7 +144,8 @@ export default function Experience() {
     ground.colorSpace = THREE.SRGBColorSpace
     for (const texture of [normal, roughness, color]) {
       texture.wrapS = texture.wrapT = THREE.RepeatWrapping
-      texture.repeat.set(6, 6)
+      const repeat = texture === roughness ? 4 : 6
+      texture.repeat.set(repeat, repeat)
       texture.anisotropy = 4
     }
   }, [normal, roughness, color, ground])
@@ -164,7 +186,10 @@ export default function Experience() {
           lightMapIntensity={1.12}
           normalScale={[0.2, 0.2]}
           envMap={hdr}
-          onBeforeCompile={shadeGround}
+          onBeforeCompile={(shader) => {
+            shadeGround(shader)
+            tubeReflections(room)(shader)
+          }}
           envMapIntensity={0.14}
           metalness={0.12}
           roughness={0.78}
