@@ -1,4 +1,4 @@
-# Porsche 911 camera tour
+# 2005 Mustang GT camera tour
 
 Run `npm ci` with Node 22.12+ and start Vite with `npm run dev`. Drag the dot up around the ring or focus it and press Enter. Release early to return to the opening shot. Reset returns from the closing shot.
 
@@ -8,39 +8,38 @@ Use `npm run build` and `npm run preview` for profiling. Development loads Theat
 
 The baseline is commit `c90a67b`. Sizes use decimal MB. Chrome ran locally in a fresh browser context for each Vite production preview at 960 × 540.
 
-| Measurement | Original | First optimization | Carrera 4S |
+| Measurement | Original | Carrera 4S | Mustang GT |
 | --- | ---: | ---: | ---: |
-| Car and room GLBs | 171.69 MB | 6.69 MB | 4.64 MB |
-| Triangles stored in GLBs | 1,443,663 | 352,635 | 654,293 |
-| Cold page transfer | 204.55 MB | 9.98 MB | 8.06 MB |
-| First animation frame after a large WebGL draw | 5.16 s | 2.87 s | 1.79 s |
-| Indexed draws in the opening frame after warmup | 310 | 127 | 65 |
+| GLB transfer | 171.69 MB | 4.64 MB | 2.61 MB |
+| Triangles stored in GLBs | 1,443,663 | 654,293 | 82,001 |
+| Cold page transfer | 204.55 MB | 8.06 MB | 4.45 MB |
+| First animation frame after a large WebGL draw | 5.16 s | 1.79 s | 1.39 s |
+| Indexed draws in the opening frame after warmup | 310 | 65 | 139 |
 | Rendered frames in a subsequent three seconds at rest | 188 | 0 | 0 |
 
-The transfer and time are single-run observations, not performance guarantees. Sum Chrome Network.loadingFinished encodedDataLength through three seconds after the first animation frame following a drawElements call with over 10,000 indices. For draw counts, group drawElements calls by document.timeline.currentTime. The camera tour ran near 60 Hz on this computer. Profile on physical phones before setting mobile targets.
+These single runs used different scenes. Sum Chrome Network.loadingFinished encodedDataLength through three seconds after the first animation frame following a drawElements call with over 10,000 indices. The Mustang's reflection capture can trigger this marker during initialization, before the whole scene is ready. Group drawElements calls by document.timeline.currentTime for the draw counts. The Mustang rendered 360 frames over 6.01 seconds in the moving sample. Test physical phones separately.
 
 ## Car and lighting
 
-The original scene and the first optimization (commit `93cba91`) used a GT2 RS. The first pass simplified already sparse body panels, which broke up reflected lines in close-ups. This version uses the [Lionsharp Studios / Karol Miklas Carrera 4S](https://sketchfab.com/3d-models/free-porsche-911-carrera-4s-d01b254483794de3819786d93e0e1ebf) from the [PlayCanvas examples](https://github.com/playcanvas/web-components/tree/main/examples/assets/models). The original file is unchanged. See [credits and CC BY-SA 4.0 terms](public/credits.txt). It contains 652,660 triangles. The scene draws 475,042 car triangles after hiding the duplicate varnish shell and flat shadow card. No mesh simplification runs on the Carrera.
+The GT2 RS is preserved in the source scene. Commit 03d8c8f contains the Carrera 4S version. The current [2005 Ford Mustang GT by Ricy](https://sketchfab.com/3d-models/2005-ford-mustang-gt-26b6b60cf2804370ac3c64424242dc1f) comes from [FormDrive](https://github.com/nesdesignco/FormDrive/blob/main/public/models/mustang-2005.glb) under [CC BY 4.0](public/credits.txt). The pipeline batches meshes, re-encodes Draco geometry and compresses textures to WebP. The input has 82,015 triangles and the output has 82,001. There is no decimation step.
 
-The car uses an HDR environment plus a shader that compares the reflected view ray with each of the five tube segments. These highlights follow the camera and approximate glossy reflections. The shader does not trace occlusion against other objects. One point light provides overhead fill. Six perimeter lights, diffuse floor lighting and the car's contact shadow are baked into two 1024 px WebP maps totaling 270 KB. The dark areas in the concrete roughness map mask the puddles. Water smooths the surface normals and reflects the HDR environment and five overhead tubes. The baked shadow attenuates highlights under the car. There is no second camera pass or runtime shadow map.
+Three geometry batches in `src/garage.js` form the garage. A one-time cube capture from the car's position provides view-dependent body reflections. The floor uses a separate 896 × 512 mirrored camera on rendered frames. This increases draw calls and reflects the actual car and window grid in the water. A procedural mask controls surface roughness and reflection strength. Haze integrates light samples projected through the window behind the car. The Cycles bake contains floor lighting, window shadows and contact shadows, so moving the car requires a new bake.
 
 ## Building assets
 
-Production files are checked in. For changes to the room or HDR, run `git lfs pull` and `npm run assets`. The source GT2 RS stays in `source-assets/compressed.glb` and is excluded from the shipped room. The Carrera is a separate file under `public/models`.
-
-Re-bake after changing the car placement, walls, floor or perimeter lights. Keep the placement in `scripts/bake.py` in sync with `src/Experience.jsx`. From the repository root with Blender 5.2 on the PATH, run the following commands in order.
+Production assets are checked in. For a complete rebuild use Git LFS, Node and Blender 5.2 from the repository root. Keep the car transform in `src/Experience.jsx`, floor dimensions in `src/floor.js`, window in `src/garage.js` and light direction in `src/Haze.jsx` synchronized with `scripts/bake.py`.
 
 ```sh
+git lfs pull
+npm run assets
 node scripts/prepare-bake.mjs
 blender -b --factory-startup --python-exit-code 1 -P scripts/bake.py
 node scripts/pack-bake.mjs
-npm run assets
 npm run build
 npm run smoke
 ```
 
-The preparation step removes collapsed faces and writes temporary geometry to `.bake/`. Cycles bakes diffuse irradiance and the packing step saves the wall UVs and lightmaps. Commit the matching UV buffer, maps and studio GLB together. Check the floor shadow under the front tires, glazing, highlight continuity and the portrait tour before shipping.
+The preparation step strips the car materials for baking. Cycles writes linear illumination to a temporary buffer in `.bake/` with sRGB encoding. The packing step filters the map and saves `public/textures/ground.webp`. Commit that file with the regenerated car and floor textures.
 
 ## Astra references
 

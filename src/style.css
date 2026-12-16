@@ -1,247 +1,170 @@
-:root {
-    --header-width: 100%;
-    --header-height: 50px;
-    --header-color: rgba(0, 0, 0, 0.375);
-    --header-border-color: #faf9f698;
-}
-body{
-    user-select: none;
+body {
+  user-select: none;
 }
 .header {
-    position: fixed;
-    top: 20px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: var(--header-width);
-    height: var(--header-height);
-    color: white;
-    background: linear-gradient(to right, transparent 0%, var(--header-color) 30%, var(--header-color) 70%, transparent  100%);
-    z-index: 100;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-direction: row;
-    backdrop-filter: blur(3px);
-    font-family: "Raleway", sans-serif;
-    font-optical-sizing: auto;
-    font-weight: 600 ;
-    font-style: normal;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: white;
+  z-index: 100;
+  padding: 4vh 5vw;
+  background: linear-gradient(#0009, transparent);
+  font:
+    600 12px Raleway,
+    sans-serif;
+  letter-spacing: 0.2em;
 }
-.header::before,
-.header::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: linear-gradient(to right, transparent 8%,var(--header-border-color) 30%, var(--header-border-color) 70%,transparent  92%);
-    
+.brand {
+  color: inherit;
+  text-decoration: none;
+  font:
+    italic 900 clamp(14px, 2vw, 24px) Raleway,
+    sans-serif;
+  letter-spacing: 0.18em;
 }
-
-.header::before {
-    top: 0;
+.brand b {
+  color: #edb873;
 }
-
-.header::after {
-    bottom: 0;
+.circleScroll {
+  --knob-dimension: max(14px, 1.5vh);
+  --circle-side: min(65vh, 60vw);
+  --circle-top: calc(50% - var(--circle-side) / 2);
+  --circle-left: calc(65% - var(--circle-side) / 2);
 }
-
-
-#porsche-logo{
-    margin-left: 200px;
+.circle {
+  z-index: 100;
+  position: fixed;
+  height: var(--circle-side);
+  width: var(--circle-side);
+  top: var(--circle-top);
+  left: var(--circle-left);
+  background-image: url(/circle.png);
+  background-size: cover;
+  pointer-events: none;
+  opacity: 0.6;
 }
-#porsche-logo svg{
-    height: 12px;
-    width: 200px;
+.knob:hover {
+  opacity: 1;
 }
-
-.menu{
-    height: 100%;
-    display:flex;
-    align-items: center;
-    cursor: pointer;    
+.footer {
+  z-index: 100;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 4vh 5vw;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  color: white;
+  font:
+    600 clamp(9px, 1.1vw, 13px) Raleway,
+    sans-serif;
+  letter-spacing: 0.16em;
+  background: linear-gradient(transparent, #000a);
 }
-.menu svg{
-    height: 10px;
-    width: 50px;
+.footer a {
+  color: inherit;
+  text-decoration: none;
 }
-
-
-.right{
-    display: flex;
-    align-items: center;
-    flex-direction: row;
-    justify-content: space-between;
-    margin-right: 200px;
-    width: 30%;
+.credits {
+  justify-self: start;
 }
-
-
-.build-price, .current-offers{
-    cursor : pointer;
+.reset {
+  justify-self: end;
+  cursor: pointer;
+  letter-spacing: inherit;
 }
-
-#porsche-logo, .menu, .build-price, .current-offers{
-    opacity: 0.6;
-    filter: blur(0.4px);
-    transition: opacity 0.1s ease-in-out;
-    text-shadow: 0px 0px 100px #000;
+.credits,
+.reset {
+  opacity: 0.76;
 }
-#porsche-logo:hover, .menu:hover, .build-price:hover, .current-offers:hover{
-    filter: blur(0px);
-    opacity: 1;
+.reset:hover,
+.credits:hover {
+  opacity: 1;
 }
-
-.circleScroll{
-    --knob-dimension: max(14px , 1.5vh);
-    --circle-side: min(65vh, 60vw);
-    --circle-top: calc(50% - var(--circle-side) / 2);
-    --circle-left: calc(65% - var(--circle-side) / 2);
+.hint,
+.readMore {
+  grid-column: 2;
+  grid-row: 1;
 }
-.circle{
-    z-index: 100;
-    position:fixed;
-    height: var(--circle-side);
-    width: var(--circle-side);
-    top: var(--circle-top);
-    left: var(--circle-left);
-    background-image: url(/circle.png);
-    background-size: cover;
-    pointer-events: none;
-    opacity: 0.6;
+.readMore,
+.finished .hint,
+.playing .hint {
+  visibility: hidden;
 }
-.knob:hover{
-    opacity:1;
+.finished .readMore {
+  visibility: visible;
 }
-.footer{
-    z-index: 100;
-    width: 100vw;
-    height: 100px;
-    bottom: 0;
-    position: fixed;
-    color:white;
-    display: flex;
-    align-items: center;
-    flex-direction: row;
-    justify-content: space-between;
-    font-family: "Raleway", sans-serif;
-    font-weight: 600 ;
-    font-size: 20px;
-    text-shadow: 0px 0px 10px #000;
-}
-.reset{
-    margin-right: 50px;
-    opacity: 0.6;
-    filter: blur(0.4px);
-    transition: opacity 0.1s ease-in-out;
-    cursor: pointer;
-}
-.reset:hover{
-    filter: blur(0px);
-    opacity: 1;
-}
-.credits{
-    position: absolute;
-    opacity:0.6;
-    left: 40px;
-    cursor:pointer;
-}
-.credits:hover{
-    opacity:1;
-
-}
-.mouse{
-    background-image: url(/mouse.png);
-    height: 50px;
-    width: 50px;
-    background-size: cover;
-    background-repeat: no-repeat;
-    margin-left: 40px;
-    opacity: 0;
-}
-.knob{
-    width: var(--knob-dimension);
-    height: var(--knob-dimension);
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 0 10px 1px #000;
-    z-index: 101;
-    top: calc(var(--circle-top) + var(--circle-side)/2 - var(--knob-dimension) / 2);
-    left: calc(var(--circle-left) + var(--circle-side) - var(--knob-dimension) / 2);
-    pointer-events: visible;
-    opacity: 1;
-    opacity: 0.8;
-    position: fixed;
+.knob {
+  width: var(--knob-dimension);
+  height: var(--knob-dimension);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 10px 1px #000;
+  z-index: 101;
+  top: calc(var(--circle-top) + var(--circle-side) / 2 - var(--knob-dimension) / 2);
+  left: calc(var(--circle-left) + var(--circle-side) - var(--knob-dimension) / 2);
+  pointer-events: visible;
+  opacity: 1;
+  opacity: 0.8;
+  position: fixed;
 }
 
-.centerText{
-    position:fixed;
-    z-index:100;
-    color:rgb(211, 211, 211);
-    font-family: "Raleway", sans-serif;
-    font-weight: 400 ;
-    font-size: 6vh;
-    text-shadow: 0px 0px 50px 1px #000000;
-    top: 60%;
-    left: 40%;
-    cursor: default;
-    word-spacing: 0.2vw; 
-    line-height: 7vh;
-    opacity:0;
+button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.knob {
+  touch-action: none;
+  cursor: grab;
+}
+.knob::before {
+  content: '';
+  position: absolute;
+  inset: -15px;
+}
+.knob:active {
+  cursor: grabbing;
+}
+.loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #101010;
+  color: white;
+  font:
+    500 14px Raleway,
+    sans-serif;
+  letter-spacing: 0.15em;
+  z-index: 99;
+}
+.ready .loading {
+  display: none;
+}
+#root:not(.ready) .circleScroll,
+#root:not(.ready) .footer,
+.playing .circleScroll,
+.finished .circleScroll,
+.playing .reset {
+  visibility: hidden;
 }
 
-.readMore{
-    position:fixed;
-    z-index:100;
-    color:rgba(255, 255, 255, 0.542);
-    font-family: "Raleway", sans-serif;
-    font-size: 1.3vh;
-    text-shadow: 0px 0px 100px 0px #000000;
-    top: 80%;
-    left: 85%;
-    cursor: default;
-    opacity:0;
-    line-height: 1.5vh;
-    word-spacing: 0.1vw;
-    text-decoration: none;
-    filter: blur(0.6px);
-
-}
-.readMore:hover{
-    filter: blur(0px);
-}
-.readMore a{
-    color:rgba(255, 255, 255, 0.542);
-    text-decoration: none;
-}
-.readMore a:hover{
-    color:rgba(255, 255, 255, 0.842);
-}
-button { border: 0; padding: 0; background: none; color: inherit; font: inherit; }
-.knob { touch-action: none; cursor: grab; }
-.knob::before { content: ''; position: absolute; inset: -15px; }
-.knob:active { cursor: grabbing; }
-.loading { position: fixed; inset: 0; display: grid; place-items: center; background: #101010; color: white; font: 500 14px Raleway,sans-serif; letter-spacing: .15em; z-index: 99; }
-.ready .loading { display: none; }
-#root:not(.ready) .circleScroll, #root:not(.ready) .footer,
-.playing .circleScroll, .finished .circleScroll, .playing .reset { visibility: hidden; }
-.centerText, .readMore, .mouse { pointer-events: none; transition: opacity 1s, transform 1s; }
-.readMore { visibility: hidden; }
-.credits { transition: transform 1s; }
-.finished .credits { transform: translateX(80px); }
-.finished .centerText { transform: translateX(5vw); }
-.finished .centerText, .finished .mouse, .finished .readMore { opacity: 1; }
-.finished .readMore { visibility: visible; pointer-events: auto; }
-@media (max-width: 1280px) {
-  #porsche-logo { margin-left: 5vw; }
-  .right { margin-right: 5vw; width: 45%; font-size: 14px; }
-}
 @media (max-width: 760px) {
-  .build-price, .current-offers { display: none; }
-  .right { width: auto; }
-  .centerText { left: 3vw; font-size: 7vw; line-height: 1.1; }
-  .readMore { left: 8vw; top: 74%; font-size: 12px; line-height: 1.2; }
-  .footer { height: 64px; font-size: 14px; }
+  .header {
+    font-size: 9px;
+  }
+  .footer {
+    letter-spacing: 0.1em;
+  }
 }
 @font-face {
   font-family: Raleway;
@@ -256,4 +179,3 @@ button { border: 0; padding: 0; background: none; color: inherit; font: inherit;
   font-display: swap;
   src: url('@fontsource-variable/raleway/files/raleway-latin-wght-italic.woff2') format('woff2');
 }
-.credits { color: inherit; text-decoration: none; cursor: pointer; }

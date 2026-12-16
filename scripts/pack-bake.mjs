@@ -1,11 +1,7 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import sharp from 'sharp'
-for (const name of ['ground', 'walls']) {
-  const pixels = await readFile('.bake/' + name + '.rgb')
-  await sharp(pixels, { raw: { width: 1024, height: 1024, channels: 3 } })
-    .blur(0.8)
-    .webp({ quality: 95 })
-    .toFile('public/textures/' + name + '.webp')
-}
-const uv = new Float32Array(JSON.parse(await readFile('.bake/room-uv.json', 'utf8')))
-await writeFile('source-assets/room-uv.bin', new Uint8Array(uv.buffer))
+const pixels = await readFile('.bake/ground.rgb')
+await sharp(pixels, { raw: { width: 2048, height: 2048, channels: 3 } })
+  .blur(1.35)
+  .webp({ quality: 91 })
+  .toFile('public/textures/ground.webp')
