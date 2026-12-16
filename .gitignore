@@ -3,3 +3,4 @@ dist
 public/models/others
 public/hdri/others
 public/lightMap.png
+.bake/

@@ -8,28 +8,39 @@ Use `npm run build` and `npm run preview` for profiling. Development loads Theat
 
 The baseline is commit `c90a67b`. Sizes use decimal MB. Chrome ran locally in a fresh browser context for each Vite production preview at 960 × 540.
 
-| Measurement | Baseline | Optimized |
-| --- | ---: | ---: |
-| GLB on disk | 171.69 MB | 6.69 MB |
-| Embedded images | 156.66 MB | 4.67 MB |
-| GLB triangles | 1,443,663 | 352,635 |
-| Concrete maps on disk | 27.81 MB | 1.34 MB |
-| Environment on disk | 5.45 MB | 2.07 MB |
-| Cold page transfer | 204.55 MB | 9.98 MB |
-| First animation frame after a large WebGL draw | 5.16 s | 2.87 s |
-| Indexed draws in the opening frame after warmup | 310 | 127 |
-| Rendered frames in a subsequent three seconds at rest | 188 | 0 |
+| Measurement | Original | First optimization | Carrera 4S |
+| --- | ---: | ---: | ---: |
+| Car and room GLBs | 171.69 MB | 6.69 MB | 4.64 MB |
+| Triangles stored in GLBs | 1,443,663 | 352,635 | 654,293 |
+| Cold page transfer | 204.55 MB | 9.98 MB | 8.06 MB |
+| First animation frame after a large WebGL draw | 5.16 s | 2.87 s | 1.79 s |
+| Indexed draws in the opening frame after warmup | 310 | 127 | 65 |
+| Rendered frames in a subsequent three seconds at rest | 188 | 0 | 0 |
 
-The transfer and time are single-run observations. Sum Chrome Network.loadingFinished encodedDataLength through three seconds after the first animation frame following a drawElements call with over 10,000 indices. This timing includes local shader startup and only approximates first presentation. For draw counts, group drawElements calls by document.timeline.currentTime. Both runs were near 60 Hz during motion on this computer. The gain here is less work per frame and no idle drawing. Check GPU time, texture memory and thermal behavior on real phones before setting mobile targets.
+The transfer and time are single-run observations, not performance guarantees. Sum Chrome Network.loadingFinished encodedDataLength through three seconds after the first animation frame following a drawElements call with over 10,000 indices. For draw counts, group drawElements calls by document.timeline.currentTime. The camera tour ran near 60 Hz on this computer. Profile on physical phones before setting mobile targets.
+
+## Car and lighting
+
+The original scene and the first optimization (commit `93cba91`) used a GT2 RS. The first pass simplified already sparse body panels, which broke up reflected lines in close-ups. This version uses the [Lionsharp Studios / Karol Miklas Carrera 4S](https://sketchfab.com/3d-models/free-porsche-911-carrera-4s-d01b254483794de3819786d93e0e1ebf) from the [PlayCanvas examples](https://github.com/playcanvas/web-components/tree/main/examples/assets/models). The original file is unchanged. See [credits and CC BY-SA 4.0 terms](public/credits.txt). It contains 652,660 triangles. The scene draws 475,042 car triangles after hiding the duplicate varnish shell and flat shadow card. No mesh simplification runs on the Carrera.
+
+The car uses an HDR environment plus a shader that compares the reflected view ray with each of the five tube segments. These highlights follow the camera and approximate glossy reflections. The shader does not trace occlusion against other objects. One point light provides overhead fill. Six perimeter lights, diffuse floor lighting and the car's contact shadow are baked into two 1024 px WebP maps totaling 270 KB. Concrete uses HDR highlights and the baked shadow instead of a planar mirror. There is no second camera pass or runtime shadow map.
 
 ## Building assets
 
-The deployable GLB, WebP maps and HDR are checked in. Only asset regeneration needs the originals. Run `git lfs pull`, then `npm run assets` and rebuild. The original GLB and HDR stay in Git LFS under source-assets, outside Vite's public directory. Re-encode from these originals to avoid accumulating losses. One single-triangle primitive falls back to uncompressed storage when Draco skips it. The glTF validator reports zero errors and 15 tangent-space warnings.
+Production files are checked in. For changes to the room or HDR, run `git lfs pull` and `npm run assets`. The source GT2 RS stays in `source-assets/compressed.glb` and is excluded from the shipped room. The Carrera is a separate file under `public/models`.
 
-- The source already uses Draco. Embedded images account for 91% of it. Bound texture dimensions before adjusting mesh compression. WebP reduces transfer, while the 1024 px cap also reduces decoded memory. Consider KTX2 if profiling shows texture residency still limits mobile devices.
-- Preserve small trim and simplify dense surfaces with meshoptimizer. Only the grille allows simplification across split normals. Check wheel spokes, grille openings and panel seams in close-ups after changing the error limits.
-- The scene is static apart from the camera and titles. Theatre invalidates on changes. GSAP advances time at 1.2 sequence units per second. Text follows that same clock. Keep shadow baking only while lights and casters stay static.
-- The floor still renders a second view. Its target is 512 px. Tinted transparent glass avoids rendering the scene again for physical refraction. Review highlights, glazing and the wet floor against the original before shipping. The canvas has a 2.1 megapixel budget and a 1.5 device pixel ratio cap.
+Re-bake after changing the car placement, walls, floor or perimeter lights. Keep the placement in `scripts/bake.py` in sync with `src/Experience.jsx`. From the repository root with Blender 5.2 on the PATH, run the following commands in order.
+
+```sh
+node scripts/prepare-bake.mjs
+blender -b --factory-startup --python-exit-code 1 -P scripts/bake.py
+node scripts/pack-bake.mjs
+npm run assets
+npm run build
+npm run smoke
+```
+
+The preparation step removes collapsed faces and writes temporary geometry to `.bake/`. Cycles bakes diffuse irradiance and the packing step saves the wall UVs and lightmaps. Commit the matching UV buffer, maps and studio GLB together. Check the floor shadow under the front tires, glazing, highlight continuity and the portrait tour before shipping.
 
 ## Astra references
 

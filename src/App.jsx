@@ -64,14 +64,16 @@ function App() {
       </div>
       <footer className="footer">
         <div className="mouse"></div>
-        <div className="share">SHARE</div>
+        <a className="credits" href="/credits.txt" target="_blank" rel="noreferrer">
+          CREDITS
+        </a>
         <button className="reset">RESET</button>
       </footer>
       <Canvas
         onCreated={(state) => {
           state.gl.toneMapping = THREE.ReinhardToneMapping
         }}
-        shadows
+
         frameloop="demand"
         dpr={dpr}
         gl={{ antialias: false }}

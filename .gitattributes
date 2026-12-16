@@ -1,3 +1,4 @@
 source-assets/compressed.glb filter=lfs diff=lfs merge=lfs -text
 source-assets/final.hdr filter=lfs diff=lfs merge=lfs -text
 public/hdri/*.hdr binary
+source-assets/*.bin binary

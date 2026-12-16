@@ -9,6 +9,10 @@ try {
   const page = await browser.newPage({ viewport: { width: 960, height: 540 }, hasTouch: true })
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error' || message.text().includes('Text is not allowed in the R3F tree'))
+      errors.push(message.text())
+  })
   page.on('response', (response) => {
     if (!response.ok() && response.status() !== 304) errors.push(response.url())
   })
