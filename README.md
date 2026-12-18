@@ -10,11 +10,11 @@ The baseline is commit `c90a67b`. Sizes use decimal MB. Chrome ran locally in a 
 
 | Measurement | Original | Carrera 4S | Mustang GT |
 | --- | ---: | ---: | ---: |
-| GLB transfer | 171.69 MB | 4.64 MB | 2.61 MB |
-| Triangles stored in GLBs | 1,443,663 | 654,293 | 82,001 |
-| Cold page transfer | 204.55 MB | 8.06 MB | 4.45 MB |
-| First animation frame after a large WebGL draw | 5.16 s | 1.79 s | 1.39 s |
-| Indexed draws in the opening frame after warmup | 310 | 65 | 139 |
+| GLB transfer | 171.69 MB | 4.64 MB | 3.33 MB |
+| Triangles stored in GLBs | 1,443,663 | 654,293 | 83,634 |
+| Cold page transfer | 204.55 MB | 8.06 MB | 5.34 MB |
+| First animation frame after a large WebGL draw | 5.16 s | 1.79 s | 0.76 s |
+| Indexed draws in the opening frame after warmup | 310 | 65 | 174 |
 | Rendered frames in a subsequent three seconds at rest | 188 | 0 | 0 |
 
 These single runs used different scenes. Sum Chrome Network.loadingFinished encodedDataLength through three seconds after the first animation frame following a drawElements call with over 10,000 indices. The Mustang's reflection capture can trigger this marker during initialization, before the whole scene is ready. Group drawElements calls by document.timeline.currentTime for the draw counts. The Mustang rendered 360 frames over 6.01 seconds in the moving sample. Test physical phones separately.
@@ -23,11 +23,13 @@ These single runs used different scenes. Sum Chrome Network.loadingFinished enco
 
 The GT2 RS is preserved in the source scene. Commit 03d8c8f contains the Carrera 4S version. The current [2005 Ford Mustang GT by Ricy](https://sketchfab.com/3d-models/2005-ford-mustang-gt-26b6b60cf2804370ac3c64424242dc1f) comes from [FormDrive](https://github.com/nesdesignco/FormDrive/blob/main/public/models/mustang-2005.glb) under [CC BY 4.0](public/credits.txt). The pipeline batches meshes, re-encodes Draco geometry and compresses textures to WebP. The input has 82,015 triangles and the output has 82,001. There is no decimation step.
 
-Three geometry batches in `src/garage.js` form the garage. A one-time cube capture from the car's position provides view-dependent body reflections. The floor uses a separate 896 × 512 mirrored camera on rendered frames. This increases draw calls and reflects the actual car and window grid in the water. A procedural mask controls surface roughness and reflection strength. Haze integrates light samples projected through the window behind the car. The Cycles bake contains floor lighting, window shadows and contact shadows, so moving the car requires a new bake.
+The original round basement, ramp and five angled tube lights come from `source-assets/compressed.glb`. The asset pipeline removes the GT2 RS, cleans collapsed triangles and adds a second UV set for baked lighting. The room uses a shared concrete texture with procedural joint grime and moss. Pipes, electrical cabinets and suspended cables share one additional mesh.
+
+The car reflects a one-time cube capture of the basement. A separate 896 × 512 mirrored view updates the puddles on rendered frames. Mist and two ceiling leaks animate during the tour without requesting additional idle frames. Cycles bakes contact shadows, overhead fill and perimeter lighting. Moving the car or changing the room geometry requires a new bake.
 
 ## Building assets
 
-Production assets are checked in. For a complete rebuild use Git LFS, Node and Blender 5.2 from the repository root. Keep the car transform in `src/Experience.jsx`, floor dimensions in `src/floor.js`, window in `src/garage.js` and light direction in `src/Haze.jsx` synchronized with `scripts/bake.py`.
+Production assets are checked in. For a complete rebuild use Git LFS, Node and Blender 5.2 from the repository root. Keep the car transform in `src/Experience.jsx` and floor dimensions in `src/floor.js` synchronized with `scripts/bake.py`.
 
 ```sh
 git lfs pull
@@ -35,11 +37,12 @@ npm run assets
 node scripts/prepare-bake.mjs
 blender -b --factory-startup --python-exit-code 1 -P scripts/bake.py
 node scripts/pack-bake.mjs
+npm run assets
 npm run build
 npm run smoke
 ```
 
-The preparation step strips the car materials for baking. Cycles writes linear illumination to a temporary buffer in `.bake/` with sRGB encoding. The packing step filters the map and saves `public/textures/ground.webp`. Commit that file with the regenerated car and floor textures.
+The preparation step strips the car materials for baking. Cycles writes linear illumination to a temporary buffer in `.bake/` with sRGB encoding. The packing step saves the ground and wall WebPs and the wall UVs. The second asset build embeds those UVs in `studio.glb`. Commit both lightmaps and `source-assets/room-uv.bin` with the matching models.
 
 ## Astra references
 

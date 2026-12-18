@@ -2,7 +2,7 @@ import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 
 export function wetFloor(stone, normal, ground) {
-  const floor = new Reflector(new T.PlaneGeometry(18, 18), {
+  const floor = new Reflector(new T.PlaneGeometry(24, 32), {
     textureWidth: 896,
     textureHeight: 512,
     multisample: 0,
@@ -39,7 +39,7 @@ export function wetFloor(stone, normal, ground) {
         vec2 p=world.xz;
         vec3 base=texture2D(stone,p*.31).rgb;
         vec2 slope=texture2D(bump,p*.34).rg-.5;
-        vec3 irradiance=texture2D(ground,lightUV).rgb*8.;
+        vec3 irradiance=texture2D(ground,lightUV).rgb*2.05;
         vec2 q=p*vec2(.78,1.8)+vec2(5.2,3.);
         float level=.63*noise(q)+.23*noise(q*2.7)+.1*noise(q*6.7)+.04*noise(q*19.)+.1*(base.g-.4);
         float runoff=noise(p*vec2(.68,14.)+.45*noise(p*3.));
@@ -53,7 +53,7 @@ export function wetFloor(stone, normal, ground) {
         float seam=smoothstep(.0006,.0022,min(joint.x,joint.y));
         vec3 albedo=base*(.55+.65*noise(p*1.5))*(.55+.45*seam);
         // Worn paint along the two edges of the bay.
-        if(abs(abs(p.x)-3.1)<.047 && base.g>.29)albedo=vec3(.81,.59,.22);
+        if((abs(abs(p.x)-3.1)<.06 && abs(p.y)<4.6 || abs(length(p)-6.9)<.075) && base.g>.28)albedo=vec3(1.45,.84,.085);
         vec3 dry=albedo*irradiance*.26*(1.+slope.y*.8)*(1.-.45*damp);
         float fresnel=pow(1.-abs(normalize(cameraPosition-world).y),5.);
         vec2 uv=projected.xy/projected.w;
@@ -74,6 +74,6 @@ export function wetFloor(stone, normal, ground) {
     ground: { value: ground },
   })
   floor.rotation.x = -Math.PI / 2
-  floor.position.y = 0.014275
+  floor.position.set(0, 0.014275, -5)
   return floor
 }

@@ -1,6 +1,7 @@
 """Bake static irradiance in Cycles. Run from the repository root after prepare-bake.mjs."""
 import bpy
 import json
+import math
 from pathlib import Path
 from mathutils import Vector, Matrix
 
@@ -9,7 +10,7 @@ state = json.loads(Path("src/state-final.json").read_text())["sheetsById"]["Demo
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.engine = "CYCLES"
-scene.cycles.samples = 96
+scene.cycles.samples = 64
 scene.cycles.max_bounces = 2
 scene.cycles.use_denoising = True
 prefs = bpy.context.preferences.addons["cycles"].preferences
@@ -38,10 +39,41 @@ def select(obj):
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
 
+# Keep triangle order for the second UV set in the runtime GLB.
+vertices, faces, lookup = [], [], {}
+parts = json.loads((work / "room.json").read_text())[:2]
+for part in parts:
+    indices = []
+    for index in part["indices"]:
+        xyz = tuple(part["vertices"][index])
+        if xyz not in lookup:
+            lookup[xyz] = len(vertices)
+            vertices.append(xyz)
+        indices.append(lookup[xyz])
+    faces.extend([indices[i:i+3] for i in range(0, len(indices), 3)])
+mesh = bpy.data.meshes.new("walls")
+mesh.from_pydata(vertices, [], faces)
+room = bpy.data.objects.new("room", mesh)
+scene.collection.objects.link(room)
+select(room)
+mesh.uv_layers.new()
+bpy.ops.object.mode_set(mode="EDIT")
+bpy.ops.mesh.select_all(action="SELECT")
+print("packing", len(faces), flush=True)
+bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.006, margin_method="FRACTION")
+bpy.ops.object.mode_set(mode="OBJECT")
+uvs = [v for loop in mesh.uv_layers.active.data for v in (loop.uv.x, 1-loop.uv.y)]
+(work / "room-uv.json").write_text(json.dumps(uvs))
+# Face the diffuse receivers toward the interior, after recording original loop order.
+for face in mesh.polygons:
+    if face.normal.dot(Vector((0, 0, 2)) - face.center) < 0:
+        face.flip()
+mesh.update()
+
 height = state["floor"]["position"]["y"]
-bpy.ops.mesh.primitive_plane_add(size=2, location=(0, 0, height))
+bpy.ops.mesh.primitive_plane_add(size=2, location=(0, 5, height))
 floor = bpy.context.object
-floor.scale = (9, 9, 1)
+floor.scale = (12, 16, 1)
 
 def light(name, pos, energy, size, tint, kind="POINT"):
     data = bpy.data.lights.new(name, kind)
@@ -54,28 +86,13 @@ def light(name, pos, energy, size, tint, kind="POINT"):
     scene.collection.objects.link(obj)
     obj.location = pos
 
+for i in [2, 4, 7, 8, 9, 10]:
+    key = "PointLight" + str(i)
+    p = state[key]["position"]
+    light(key, (p["x"], -p["z"], p["y"]-0.24), 115, 0.44, (1, 0.76, 0.51))
+light("overhead", (0, 0, 4), 245, 3.2, (0.83, 0.9, 1.0), "AREA")
+light("fill", (-2.5, -1, 3.5), 95, 2.6, (0.76, 0.87, 1), "AREA")
 
-light("overhead", (0, 0, 4), 360, 4, (0.86, 0.93, 1), "AREA")
-light("fill", (3, -2, 3.5), 170, 3, (0.76, 0.87, 1), "AREA")
-light("window", (3.5, 7, 3.5), 700, 4, (1, 0.76, 0.48), "AREA")
-# The rear clerestory and its steel mullions cast the same pattern as the haze.
-def block(x,z,w,h):
-    bpy.ops.mesh.primitive_cube_add(size=1,location=(x,8,z))
-    bpy.context.object.scale=(w,0.065,h)
-block(-14,4,30,14)
-block(21,4,30,14)
-block(3.5,1.225,5,2.45)
-block(3.5,9.45,5,10)
-for i in range(1,10):
-    block(1+i*.5,3.45,.035 if i!=5 else .12,2)
-for i in range(1,4):
-    block(3.5,2.45+i*.5,5,.04)
-bpy.ops.object.light_add(type='SUN')
-sun = bpy.context.object
-sun.rotation_euler=Vector((-.43,-1,-.45)).to_track_quat('-Z','Y').to_euler()
-sun.data.energy=12
-sun.data.angle=.012
-sun.data.color=(1,.71,.43)
 def bake(obj, name, size):
     select(obj)
     mat = bpy.data.materials.new(name)
@@ -95,8 +112,9 @@ def bake(obj, name, size):
     rgb = rgba.reshape(size, size, 4)[::-1,:,:3]
     print(name, "percentiles", np.percentile(rgb, [10, 50, 90, 99, 100]), flush=True)
     # Store linear diffuse light in an sRGB texture for precision in dark areas.
-    linear = np.clip(rgb / 8, 0, 1)
+    linear = np.clip(rgb / 2, 0, 1)
     srgb = np.where(linear < 0.0031308, 12.92*linear, 1.055*linear**(1/2.4)-0.055)
     np.rint(srgb*255).astype(np.uint8).tofile(work / (name + ".rgb"))
 
 bake(floor, "ground", 2048)
+bake(room, "walls", 1024)

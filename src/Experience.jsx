@@ -5,20 +5,25 @@ import { useGLTF } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
 import * as T from 'three'
 import { PerspectiveCamera, useCurrentSheet } from '@theatre/r3f'
-import { garage } from './garage'
+import { finishRoom, services } from './garage'
 import { wetFloor } from './floor'
 import Haze from './Haze'
 import { useTour } from './useTour'
 
 const url = '/models/mustang.glb'
-const maps = ['concrete-color', 'concrete-normal', 'ground'].map((name) => '/textures/' + name + '.webp')
+const basement = '/models/studio.glb'
+useGLTF.preload(basement, '/draco/', false)
+const maps = ['concrete-normal', 'ground', 'walls'].map((name) => '/textures/' + name + '.webp')
 useGLTF.preload(url, '/draco/', false)
+useLoader.preload(T.TextureLoader, '/textures/concrete-color.webp')
 useLoader.preload(T.TextureLoader, maps)
 
 export default function Experience() {
   const { scene: car } = useGLTF(url, '/draco/', false)
-  const [stone, normal, ground] = useLoader(T.TextureLoader, maps)
-  const room = useMemo(() => garage(stone), [stone])
+  const stone = useLoader(T.TextureLoader, '/textures/concrete-color.webp')
+  const [normal, ground, walls] = useLoader(T.TextureLoader, maps)
+  const { scene: room } = useGLTF(basement, '/draco/', false)
+  const fixtures = useMemo(services, [])
   const floor = useMemo(() => wetFloor(stone, normal, ground), [stone, normal, ground])
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
@@ -28,6 +33,7 @@ export default function Experience() {
       map.wrapS = map.wrapT = T.RepeatWrapping
       map.anisotropy = 8
     }
+    finishRoom(room, stone, walls)
     car.traverse((child) => {
       if (!child.isMesh) return
       const m = child.material
@@ -75,13 +81,10 @@ export default function Experience() {
       cube.dispose()
       floor.geometry.dispose()
       floor.dispose()
-      room.userData.stencil.dispose()
-      room.children.forEach((child) => {
-        child.geometry.dispose()
-        child.material.dispose()
-      })
+      fixtures.geometry.dispose()
+      fixtures.material.dispose()
     }
-  }, [car, room, floor, stone, normal, ground, gl, scene])
+  }, [car, room, walls, fixtures, floor, stone, normal, ground, gl, scene])
   const sheet = useCurrentSheet()
   const cameraRef = useRef()
   useTour(sheet)
@@ -103,16 +106,17 @@ export default function Experience() {
   return (
     <>
       <primitive object={room} />
+      <primitive object={fixtures} />
       <primitive object={floor} />
       <primitive object={car} position={[0, -0.006, 0]} rotation={[0, 0.78, 0]} />
       <Haze />
-      <fog attach="fog" args={['#6e7275', 5, 38]} />
-      <hemisphereLight args={['#f4f6ff', '#908778', 0.57]} />
-      <directionalLight position={[4.3, 4.5, -10]} color="#ffd399" intensity={2.05} />
-      <pointLight position={[-3, 2, 3]} intensity={15} color="#d7eaff" />
-      <pointLight position={[2, 3, 2.5]} intensity={11} color="#fff6e9" />
+      <fog attach="fog" args={['#26323c', 6, 38]} />
+      <hemisphereLight args={['#f4f6ff', '#908778', 0.23]} />
+      <directionalLight position={[4.3, 4.5, -10]} color="#ffd399" intensity={0.42} />
+      <pointLight position={[-3, 2, 3]} intensity={7} color="#d7eaff" />
+      <pointLight position={[2, 3, 2.5]} intensity={6} color="#fff6e9" />
       <EffectComposer multisampling={4} disableNormalPass>
-        <Bloom luminanceThreshold={0.92} intensity={0.29} luminanceSmoothing={0.32} height={300} />
+        <Bloom luminanceThreshold={0.92} intensity={0.21} luminanceSmoothing={0.32} height={300} />
         <Vignette eskil={false} offset={0.12} darkness={0.74} />
       </EffectComposer>
       <PerspectiveCamera
