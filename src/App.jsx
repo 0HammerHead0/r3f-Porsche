@@ -40,15 +40,12 @@ function App() {
         <nav aria-label="Porsche">
           <PorscheLinks />
           {/* eslint-disable-next-line react/no-unknown-property -- native HTML popover attribute */}
-          <button aria-label="Menu" popovertarget="porsche-menu">
-            <svg width="50" height="10" viewBox="0 0 176 37" fill="currentColor" aria-hidden="true">
-              <rect width="176" height="10" rx="5" />
-              <rect y="27" width="176" height="10" rx="5" />
-            </svg>
-          </button>
+          <button aria-label="Menu" popovertarget="porsche-menu" />
           {/* eslint-disable-next-line react/no-unknown-property -- native HTML popover attribute */}
           <div id="porsche-menu" popover="auto">
-            <PorscheLinks />
+            <div className="compact-links">
+              <PorscheLinks />
+            </div>
             <a href="https://www.porsche.com/usa/models/911/911-gt3-rs/911-gt3-rs/">911 GT3 RS</a>
             <a href="/credits.txt" target="_blank" rel="noreferrer">CREDITS</a>
           </div>
