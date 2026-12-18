@@ -28,7 +28,7 @@ scene.world.color = (0.025, 0.032, 0.045)
 bpy.ops.import_scene.gltf(filepath=str((work / "shadow.glb").resolve()))
 for obj in list(scene.objects):
     if not obj.parent:
-        obj.matrix_world = Matrix.Translation((0, 0, -0.006)) @ Matrix.Rotation(0.78, 4, "Z") @ obj.matrix_world
+        obj.matrix_world = Matrix.Translation((0, 0, 0.0205)) @ Matrix.Rotation(0.78, 4, "Z") @ obj.matrix_world
     if obj.type == "MESH":
         mat = bpy.data.materials.get("occluder") or bpy.data.materials.new("occluder")
         mat.diffuse_color = (0.04, 0.04, 0.04, 1)

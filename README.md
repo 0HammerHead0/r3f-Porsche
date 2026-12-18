@@ -1,8 +1,8 @@
-# 2005 Mustang GT camera tour
+# 2023 Porsche 911 GT3 RS · local preview
 
 Run `npm ci` with Node 22.12+ and start Vite with `npm run dev`. Drag the dot up around the ring or focus it and press Enter. Release early to return to the opening shot. Reset returns from the closing shot.
 
-## Measuring the tour
+## Previous builds
 
 Use `npm run build` and `npm run preview` for profiling. Development loads Theatre Studio. Run `npm run lint` and then `npm run smoke` against a fresh build. The smoke test starts its own preview and uses locally installed Chrome to check idle draws, a short drag, portrait resizing, keyboard playback and reset.
 
@@ -21,7 +21,7 @@ These single runs used different scenes. Sum Chrome Network.loadingFinished enco
 
 ## Car and lighting
 
-The GT2 RS is preserved in the source scene. Commit 03d8c8f contains the Carrera 4S version. The current [2005 Ford Mustang GT by Ricy](https://sketchfab.com/3d-models/2005-ford-mustang-gt-26b6b60cf2804370ac3c64424242dc1f) comes from [FormDrive](https://github.com/nesdesignco/FormDrive/blob/main/public/models/mustang-2005.glb) under [CC BY 4.0](public/credits.txt). The pipeline batches meshes, re-encodes Draco geometry and compresses textures to WebP. The input has 82,015 triangles and the output has 82,001. There is no decimation step.
+This local branch uses [Ddiaz Design’s 2023 Porsche 911 GT3 RS](https://sketchfab.com/3d-models/2023-porsche-911-gt3-rs-27-carrera-tribute-992-f17a982d5d8a4d97baef4b00b51a4e9a) from [Supercar Vault](https://github.com/Nissmo89/Supercar-Vault-3D/tree/main/models). See [credits](public/credits.txt) for the CC BY-NC-SA 4.0 terms. The 20.72 MB download in `source-assets/gt3-rs.glb` is batched and Draco-compressed to 3.23 MB with 253,890 triangles before and after. Black paint is set during asset preparation. The runtime neutralizes the green trim and adjusts glass and light materials.
 
 The original round basement, ramp and five angled tube lights come from `source-assets/compressed.glb`. The asset pipeline removes the GT2 RS, cleans collapsed triangles and adds a second UV set for baked lighting. The room uses a shared concrete texture with procedural joint grime and moss. Pipes, electrical cabinets and suspended cables share one additional mesh.
 

@@ -22,13 +22,13 @@ function App() {
   return (
     <>
       <div className="loading" role="status">
-        Loading Mustang GT…
+        Loading Porsche 911 GT3 RS…
       </div>
       <header className="header">
-        <a className="brand" href="https://www.ford.com/cars/mustang/">
-          MUSTANG <b>GT</b>
+        <a className="brand" href="https://www.porsche.com/usa/models/911/911-gt3-rs/911-gt3-rs/">
+          PORSCHE <b>911</b>
         </a>
-        <span>2005 &nbsp; / &nbsp; 4.6L V8</span>
+        <span>2023 &nbsp; / &nbsp; GT3 RS</span>
       </header>
       <div className="circleScroll">
         <button className="knob" aria-label="Drag upward or press Enter to start the tour" />
@@ -39,8 +39,8 @@ function App() {
           CREDITS
         </a>
         <span className="hint">DRAG UP TO EXPLORE ↑</span>
-        <a className="readMore" href="https://www.ford.com/cars/mustang/">
-          EXPLORE MUSTANG ↗
+        <a className="readMore" href="https://www.porsche.com/usa/models/911/911-gt3-rs/911-gt3-rs/">
+          EXPLORE GT3 RS ↗
         </a>
         <button className="reset">RESET</button>
       </footer>

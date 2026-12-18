@@ -56,7 +56,19 @@ for (const texture of doc.getRoot().listTextures()) {
 }
 doc.createExtension(EXTTextureWebP).setRequired(true)
 await io.write('public/models/studio.glb', doc)
-const car = await io.read('source-assets/mustang.glb')
+const car = await io.read('source-assets/gt3-rs.glb')
+// Convert the Sketchfab export to metres before batching the wheel and trim parts.
+const scene = car.getRoot().listScenes()[0]
+const body = car.createNode('GT3 RS').setScale([100, 100, 100])
+for (const node of scene.listChildren()) body.addChild(node)
+scene.addChild(body)
+for (const material of car.getRoot().listMaterials()) {
+  if (material.getName().endsWith('Paint_Material')) {
+    material.setBaseColorTexture(null).setBaseColorFactor([0.024, 0.025, 0.026, 1])
+    material.setMetallicFactor(0.56).setRoughnessFactor(0.15)
+    material.getExtension('KHR_materials_specular')?.setSpecularFactor(1)
+  }
+}
 await car.transform(
   dedup(),
   flatten(),
@@ -64,9 +76,4 @@ await car.transform(
   prune(),
   draco({ quantizePosition: 16, quantizeNormal: 12, quantizeTexcoord: 14 }),
 )
-for (const texture of car.getRoot().listTextures()) {
-  const data = await webp(texture.getImage(), 2048, 91).toBuffer()
-  texture.setImage(data).setMimeType('image/webp')
-}
-car.createExtension(EXTTextureWebP).setRequired(true)
-await io.write('public/models/mustang.glb', car)
+await io.write('public/models/gt3-rs.glb', car)

@@ -30,7 +30,7 @@ const room = env
     }
   })
 await writeFile('.bake/room.json', JSON.stringify(room))
-const car = await io.read('public/models/mustang.glb')
+const car = await io.read('public/models/gt3-rs.glb')
 for (const m of car.getRoot().listMaterials()) m.dispose()
 for (const e of car.getRoot().listExtensionsUsed()) e.dispose()
 await car.transform(prune())
