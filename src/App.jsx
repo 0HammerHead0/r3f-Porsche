@@ -34,13 +34,24 @@ function App() {
         <button className="knob" aria-label="Drag upward or press Enter to start the tour" />
         <div className="circle"></div>
       </div>
+      <div className="closing">
+        <div>
+          SCULPTED FOR <i>SPEED</i>,<br />
+          BORN TO <strong>DOMINATE</strong>.
+        </div>
+        <p>
+          Porsche models are crafted for
+          <br />
+          precision, performance, and elegance.
+        </p>
+      </div>
       <footer className="footer">
         <a className="credits" href="/credits.txt" target="_blank" rel="noreferrer">
           CREDITS
         </a>
         <span className="hint">DRAG UP TO EXPLORE ↑</span>
         <a className="readMore" href="https://www.porsche.com/usa/models/911/911-gt3-rs/911-gt3-rs/">
-          EXPLORE GT3 RS ↗
+          READ MORE ↗
         </a>
         <button className="reset">RESET</button>
       </footer>

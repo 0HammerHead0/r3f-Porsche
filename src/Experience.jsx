@@ -1,10 +1,13 @@
 /* eslint-disable react/no-unknown-property */
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
-import { useGLTF } from '@react-three/drei'
+import { useGLTF, PerspectiveCamera } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
 import * as T from 'three'
-import { PerspectiveCamera, useCurrentSheet } from '@theatre/r3f'
+import { val } from '@theatre/core'
+import { sampleTour } from './cameraPath'
+import TourTitles from './TourTitles'
+import { useCurrentSheet } from '@theatre/r3f'
 import { finishRoom, services } from './garage'
 import { wetFloor } from './floor'
 import Haze from './Haze'
@@ -93,21 +96,18 @@ export default function Experience() {
   }, [car, room, walls, fixtures, floor, stone, normal, ground, gl, scene])
   const sheet = useCurrentSheet()
   const cameraRef = useRef()
+  const shot = useMemo(() => new Float64Array(4), [])
+  const duration = val(sheet.sequence.pointer.length)
   useTour(sheet)
   useFrame(() => {
     const camera = cameraRef.current
-    const zoom = Math.min(1.22, camera.aspect / 1.08)
-    if (camera.zoom !== zoom) {
-      camera.zoom = zoom
-      camera.updateProjectionMatrix()
-    }
-    const p = camera.position
-    const distance = Math.hypot(p.x, p.z)
-    if (distance < 2.65 && distance > 0) {
-      p.x *= 2.65 / distance
-      p.z *= 2.65 / distance
-    }
-    camera.lookAt(0, 0.51, 0)
+    const [degrees, radius, height, fov] = sampleTour(sheet.sequence.position / duration, shot)
+    const angle = T.MathUtils.degToRad(degrees)
+    camera.position.set(Math.sin(angle) * radius, height, Math.cos(angle) * radius)
+    camera.fov = fov
+    camera.zoom = Math.min(1.22, camera.aspect / 1.08)
+    camera.updateProjectionMatrix()
+    camera.lookAt(0, 0.51 - 0.41 * T.MathUtils.smootherstep(sheet.sequence.position, 10.25, duration), 0)
   }, -1)
   return (
     <>
@@ -116,6 +116,7 @@ export default function Experience() {
       <primitive object={floor} />
       <primitive object={car} position={[0, 0.0205, 0]} rotation={[0, 0.78, 0]} />
       <Haze />
+      <TourTitles />
       <fog attach="fog" args={['#33383d', 3.5, 27]} />
       <hemisphereLight args={['#f4f6ff', '#908778', 0.055]} />
       <directionalLight position={[4.3, 4.5, -10]} color="#ffd399" intensity={0.12} />
@@ -125,13 +126,7 @@ export default function Experience() {
         <Bloom luminanceThreshold={0.92} intensity={0.21} luminanceSmoothing={0.32} height={300} />
         <Vignette eskil={false} offset={0.12} darkness={1.04} />
       </EffectComposer>
-      <PerspectiveCamera
-        ref={cameraRef}
-        makeDefault
-        theatreKey="PerspectiveCamera"
-        position={[2, 1, 2]}
-        fov={40}
-      />
+      <PerspectiveCamera ref={cameraRef} makeDefault position={[2, 1, 2]} fov={40} />
     </>
   )
 }

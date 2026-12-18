@@ -1,13 +1,16 @@
 import { useEffect } from 'react'
-import { val } from '@theatre/core'
+import { useThree } from '@react-three/fiber'
+import { val, onChange } from '@theatre/core'
 import { gsap } from 'gsap'
 
 export function useTour(sheet) {
+  const invalidate = useThree((state) => state.invalidate)
   useEffect(() => {
     const knob = document.querySelector('.knob')
     const circle = document.querySelector('.circle')
     const reset = document.querySelector('.reset')
     const { sequence } = sheet
+    const stop = onChange(sequence.pointer.position, () => invalidate())
     const length = val(sequence.pointer.length)
     const dial = { fraction: 0 }
     let pointer, rect, tween
@@ -48,7 +51,7 @@ export function useTour(sheet) {
       if (pointer !== event.pointerId) return
       const x = event.clientX - rect.left - rect.width / 2
       const y = rect.top + rect.height / 2 - event.clientY
-      dial.fraction = Math.max(0, Math.atan2(y, x) / Math.PI)
+      dial.fraction = Math.min(0.37, Math.max(0, Math.atan2(y, x) / Math.PI))
       scrub()
       if (dial.fraction > 0.36) play()
     }
@@ -56,7 +59,7 @@ export function useTour(sheet) {
     function release(event) {
       if (pointer !== event.pointerId) return
       pointer = undefined
-      tween = gsap.to(dial, { fraction: 0, duration: 1, ease: 'bounce.out', onUpdate: scrub })
+      tween = gsap.to(dial, { fraction: 0, duration: 1, ease: 'power2.out', onUpdate: scrub })
     }
 
     function rewind() {
@@ -80,9 +83,10 @@ export function useTour(sheet) {
     reset.addEventListener('click', rewind, options)
     root.classList.add('ready')
     return () => {
+      stop()
       events.abort()
       root.classList.remove('ready')
       rewind()
     }
-  }, [sheet])
+  }, [sheet, invalidate])
 }
