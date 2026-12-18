@@ -18,7 +18,9 @@ body {
   color: white;
   background: linear-gradient(to right, transparent, #0007 24% 76%, transparent);
   backdrop-filter: blur(3px);
-  font: 600 clamp(0.875rem, 1.2vw, 1rem) Raleway, sans-serif;
+  font:
+    600 clamp(0.875rem, 1.2vw, 1rem) Raleway,
+    sans-serif;
 }
 .header::before,
 .header::after {
@@ -53,18 +55,18 @@ body {
   transition: opacity 0.15s ease;
 }
 .header :is(a, button):is(:hover, :focus-visible),
-.header nav:has(:popover-open) button,
-#porsche-menu a {
+.header nav:has(:popover-open) > button,
+#garage-menu a {
   opacity: 1;
 }
-.header button {
+.header nav > button {
   width: clamp(44px, 3.5vw, 50px);
   justify-content: center;
   -webkit-tap-highlight-color: #ffffff20;
   position: relative;
 }
-.header button::before,
-.header button::after {
+.header nav > button::before,
+.header nav > button::after {
   content: '';
   position: absolute;
   width: clamp(30px, 3.5vw, 48px);
@@ -73,18 +75,18 @@ body {
   background: currentColor;
   transform: translateY(-4px);
 }
-.header button::after {
+.header nav > button::after {
   transform: translateY(4px);
 }
-.header nav:has(:popover-open) button::before {
+.header nav:has(:popover-open) > button::before {
   transform: rotate(45deg);
   width: 24px;
 }
-.header nav:has(:popover-open) button::after {
+.header nav:has(:popover-open) > button::after {
   transform: rotate(-45deg);
   width: 24px;
 }
-#porsche-menu {
+#garage-menu {
   --menu-top: calc(var(--top) + var(--bar-height) + 6px);
   position: fixed;
   inset: var(--menu-top) var(--right) auto auto;
@@ -102,17 +104,64 @@ body {
   font: inherit;
   letter-spacing: 0.06em;
 }
-#porsche-menu a {
+#garage-menu a {
   min-height: 48px;
 }
-#porsche-menu a + a {
+#garage-menu a + a {
   border-top: 1px solid #ffffff20;
+}
+@font-face {
+  font-family: Trinos;
+  src: url('/typeface/TrinosStencil.ttf') format('truetype');
+}
+.mustang-brand {
+  font:
+    clamp(14px, 4.1vw, 18px) Trinos,
+    sans-serif;
+  letter-spacing: 0.08em;
+}
+.car-selector {
+  padding: 14px 0 6px;
+  border-bottom: 1px solid #ffffff38;
+}
+.car-selector span {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: #bcbec2;
+}
+.car-selector button {
+  width: 100%;
+  min-height: 48px;
+  gap: 10px;
+  font: inherit;
+  opacity: 0.75;
+}
+.car-selector button::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.car-selector button[aria-pressed='true'] {
+  opacity: 1;
+}
+.car-selector button[aria-pressed='true']::before {
+  background: white;
+  box-shadow: inset 0 0 0 2px #101113;
+}
+.car-selector small {
+  margin-left: auto;
+  color: #bcbec2;
 }
 .compact-links {
   display: none;
   border-bottom: 1px solid #ffffff20;
 }
-#porsche-menu a:is(:hover, :focus-visible) {
+#garage-menu a:is(:hover, :focus-visible) {
   text-decoration: underline;
   text-underline-offset: 4px;
 }

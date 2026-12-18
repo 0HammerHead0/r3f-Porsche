@@ -1,4 +1,5 @@
 /* eslint-disable react/no-unknown-property */
+import { vehicleProps } from './vehicles'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import { useGLTF, PerspectiveCamera } from '@react-three/drei'
@@ -13,32 +14,16 @@ import { wetFloor } from './floor'
 import Haze from './Haze'
 import { useTour } from './useTour'
 
-const url = '/models/gt3-rs.glb'
 const basement = '/models/studio.glb'
 useGLTF.preload(basement, '/draco/', false)
-const maps = ['concrete-normal', 'ground', 'walls'].map((name) => '/textures/' + name + '.webp')
-useGLTF.preload(url, '/draco/', false)
 useLoader.preload(T.TextureLoader, '/textures/concrete-color.webp')
-useLoader.preload(T.TextureLoader, maps)
+useLoader.preload(T.TextureLoader, '/textures/concrete-normal.webp')
 
-// Keep the tribute model's lettering and tire details while neutralizing
-// just the green paint on the wheels, cage and interior trim.
-function graphiteTrim(shader) {
-  shader.fragmentShader = shader.fragmentShader.replace(
-    '#include <map_fragment>',
-    `
-    #include <map_fragment>
-    vec3 c=diffuseColor.rgb;
-    float green=smoothstep(.008,.045,c.g-max(c.r,c.b));
-    diffuseColor.rgb=mix(c, vec3(.97,.98,1.)*(.055+.52*c.g), green);
-  `,
-  )
-}
-
-export default function Experience() {
-  const { scene: car } = useGLTF(url, '/draco/', false)
+export default function Experience({ vehicle }) {
+  const { scene: car } = useGLTF(vehicle.model, '/draco/', false)
   const stone = useLoader(T.TextureLoader, '/textures/concrete-color.webp')
-  const [normal, ground, walls] = useLoader(T.TextureLoader, maps)
+  const normal = useLoader(T.TextureLoader, '/textures/concrete-normal.webp')
+  const [ground, walls] = useLoader(T.TextureLoader, vehicle.lightmaps)
   const { scene: room } = useGLTF(basement, '/draco/', false)
   const fixtures = useMemo(services, [])
   const floor = useMemo(() => wetFloor(stone, normal, ground), [stone, normal, ground])
@@ -55,26 +40,7 @@ export default function Experience() {
       if (!child.isMesh) return
       const m = child.material
       m.forceSinglePass = true
-      if (m.map) m.onBeforeCompile = graphiteTrim
-      if (m.name.includes('Wheel1G')) {
-        m.metalness = 0.68
-        m.roughness = 0.32
-        m.envMapIntensity = 1.75
-      }
-      if (m.name.endsWith('Paint_Material')) m.envMapIntensity = 1.8
-      if (m.name.endsWith('Window_Material') || m.name === 'RED_GLASS') {
-        m.vertexColors = false
-        m.transmission = 0
-        m.depthWrite = false
-        m.roughness = 0.09
-        m.opacity = 0.38
-        m.envMapIntensity = 2.4
-        if (m.name === 'RED_GLASS') {
-          m.emissive.set('#ff1004')
-          m.opacity = 0.72
-          m.emissiveIntensity = 1.25
-        }
-      }
+      vehicle.finish(m)
     })
     // Capture the basement and strip lights once, without the car
     // or the planar reflector feeding back into their own environment.
@@ -87,13 +53,25 @@ export default function Experience() {
     scene.environment = cube.texture
     return () => {
       scene.environment = null
+      // The loader retains decoded assets for quick returns. Release GPU
+      // resources belonging only to the outgoing car, including its shadow maps.
+      const resources = new Set([ground, walls])
+      car.traverse((child) => {
+        if (!child.isMesh) return
+        resources.add(child.geometry)
+        resources.add(child.material)
+        for (const value of Object.values(child.material)) {
+          if (value?.isTexture) resources.add(value)
+        }
+      })
+      resources.forEach((resource) => resource.dispose())
       cube.dispose()
       floor.geometry.dispose()
       floor.dispose()
       fixtures.geometry.dispose()
       fixtures.material.dispose()
     }
-  }, [car, room, walls, fixtures, floor, stone, normal, ground, gl, scene])
+  }, [vehicle, car, room, walls, fixtures, floor, stone, normal, ground, gl, scene])
   const sheet = useCurrentSheet()
   const cameraRef = useRef()
   const shot = useMemo(() => new Float64Array(4), [])
@@ -114,9 +92,9 @@ export default function Experience() {
       <primitive object={room} />
       <primitive object={fixtures} />
       <primitive object={floor} />
-      <primitive object={car} position={[0, 0.0205, 0]} rotation={[0, 0.78, 0]} />
+      <primitive object={car} position={[0, vehicle.offset, 0]} rotation={[0, 0.78, 0]} />
       <Haze />
-      <TourTitles />
+      <TourTitles vehicle={vehicle} />
       <fog attach="fog" args={['#33383d', 3.5, 27]} />
       <hemisphereLight args={['#f4f6ff', '#908778', 0.055]} />
       <directionalLight position={[4.3, 4.5, -10]} color="#ffd399" intensity={0.12} />
@@ -130,3 +108,5 @@ export default function Experience() {
     </>
   )
 }
+
+Experience.propTypes = vehicleProps

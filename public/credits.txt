@@ -6,3 +6,12 @@ GLB from https://github.com/Nissmo89/Supercar-Vault-3D/tree/main/models
 Original and adapted car model licensed under CC BY-NC-SA 4.0
 https://creativecommons.org/licenses/by-nc-sa/4.0/
 Changes include scale, batching, Draco compression, paint, glass and light materials.
+
+2005 Ford Mustang GT by Ricy (https://sketchfab.com/ngon_3d)
+https://sketchfab.com/3d-models/2005-ford-mustang-gt-26b6b60cf2804370ac3c64424242dc1f
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+GLB sourced from https://github.com/nesdesignco/FormDrive/blob/main/public/models/mustang-2005.glb
+Adaptations include mesh batching, texture compression, graphite paint,
+glazing, lighting and placement in a custom garage.

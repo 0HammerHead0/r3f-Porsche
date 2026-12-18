@@ -1,4 +1,5 @@
 /* eslint-disable react/no-unknown-property */
+import { vehicleProps } from './vehicles'
 import { useRef } from 'react'
 import { Text } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
@@ -6,13 +7,13 @@ import { editable as e, useCurrentSheet } from '@theatre/r3f'
 import { MathUtils } from 'three'
 
 const titles = [
-  ['unleash-the', 'UNLEASH the', 'TrinosStencil', [-0.85, 0.12, 0]],
-  ['thrill', 'THRILL', 'TrinosStencil', [-0.85, 0.16, 0]],
-  ['Porsche-911', 'PORSCHE\n911', '911', [0, 0, 0]],
-  ['GT2-RS', 'GT3 RS', '911', [0, 0, 0]],
+  ['unleash-the', [-0.85, 0.12, 0]],
+  ['thrill', [-0.85, 0.16, 0]],
+  ['Porsche-911', [0, 0, 0]],
+  ['GT2-RS', [0, 0, 0]],
 ]
 
-export default function TourTitles() {
+export default function TourTitles({ vehicle }) {
   const sheet = useCurrentSheet()
   const anchors = useRef([])
   const labels = useRef([])
@@ -33,7 +34,7 @@ export default function TourTitles() {
         label.scale.setScalar(1 - 0.31 * narrow)
       } else if (i === 2) {
         anchor.position.set(0, stack ? 0.14 : 0, stack ? -0.21 : 0)
-        label.scale.setScalar(stack ? 0.78 : 1)
+        label.scale.setScalar((stack ? 0.78 : 1) * vehicle.titleScale)
       } else {
         anchor.position.set(0, stack ? 1.32 : 0, stack ? 0.93 : 0.04)
         label.scale.setScalar(stack ? 0.71 : 0.76)
@@ -44,7 +45,7 @@ export default function TourTitles() {
       label.material.opacity = opacity
     })
   })
-  return titles.map(([key, copy, font, position], i) => (
+  return titles.map(([key, position], i) => (
     <group
       key={key}
       ref={(node) => {
@@ -57,13 +58,15 @@ export default function TourTitles() {
             labels.current[i] = node
           }}
           position={position}
-          font={'/typeface/' + font + '.ttf'}
+          font={'/typeface/' + (i < 2 ? 'TrinosStencil' : vehicle.font) + '.ttf'}
           textAlign="left"
         >
-          {copy}
+          {vehicle.titles[i]}
           <meshBasicMaterial transparent depthWrite={false} fog={false} color="white" />
         </Text>
       </e.group>
     </group>
   ))
 }
+
+TourTitles.propTypes = vehicleProps

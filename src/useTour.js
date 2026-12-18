@@ -1,11 +1,11 @@
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import { useThree } from '@react-three/fiber'
 import { val, onChange } from '@theatre/core'
 import { gsap } from 'gsap'
 
 export function useTour(sheet) {
   const invalidate = useThree((state) => state.invalidate)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const knob = document.querySelector('.knob')
     const circle = document.querySelector('.circle')
     const reset = document.querySelector('.reset')

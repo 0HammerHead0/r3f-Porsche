@@ -8,6 +8,11 @@ try {
   browser = await chromium.launch({ channel: 'chrome' })
   const page = await browser.newPage({ viewport: { width: 960, height: 540 }, hasTouch: true })
   const errors = []
+  const cars = []
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname
+    if (path === '/models/gt3-rs.glb' || path === '/models/mustang.glb') cars.push(path)
+  })
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {
     if (message.type() === 'error' || message.text().includes('Text is not allowed in the R3F tree'))
@@ -48,8 +53,26 @@ try {
   await page.waitForSelector('#root.finished')
   await page.locator('.reset').click()
   await knob.waitFor({ state: 'visible' })
+  const menu = page.getByRole('button', { name: 'Menu' })
+  await menu.tap()
+  const porsche = page.getByRole('button', { name: /Porsche 911/ })
+  const mustang = page.getByRole('button', { name: /Ford Mustang/ })
+  assert.equal(await porsche.getAttribute('aria-pressed'), 'true')
+  assert.deepEqual(cars, ['/models/gt3-rs.glb'])
+  await Promise.all([page.waitForResponse('**/mustang.glb'), mustang.tap()])
+  await page.waitForSelector('#root.ready')
+  await page.waitForSelector('.mustang-brand')
+  assert.equal(await page.title(), '2005 Ford Mustang GT')
+  await knob.press('Enter')
+  await page.waitForSelector('#root.playing')
+  await menu.tap()
+  assert.equal(await mustang.getAttribute('aria-pressed'), 'true')
+  await porsche.tap()
+  await page.waitForSelector('#root.ready:not(.playing) .knob')
+  assert.equal(await page.title(), '2023 Porsche 911 GT3 RS')
+  assert.deepEqual(cars, ['/models/gt3-rs.glb', '/models/mustang.glb'])
   assert.deepEqual(errors, [])
-  console.log('Idle, pointer return, portrait resize, keyboard tour and reset passed.')
+  console.log('Idle, pointer return, portrait resize, keyboard tour, reset and on-demand car switching passed.')
 } finally {
   await browser?.close()
   server.httpServer.close()
