@@ -54,14 +54,18 @@ export function wetFloor(stone, normal, ground) {
         vec3 albedo=base*(.55+.65*noise(p*1.5))*(.55+.45*seam);
         // Worn paint along the two edges of the bay.
         if((abs(abs(p.x)-3.1)<.06 && abs(p.y)<4.6 || abs(length(p)-6.9)<.075) && base.g>.28)albedo=vec3(1.45,.84,.085);
-        vec3 dry=albedo*irradiance*.26*(1.+slope.y*.8)*(1.-.45*damp);
+        float pool=1.-smoothstep(1.7,6.25,length(p));
+        vec3 dry=mix(.09,1.38,pool)*albedo*irradiance*.26*(1.+slope.y*.8)*(1.-.45*damp);
         float fresnel=pow(1.-abs(normalize(cameraPosition-world).y),5.);
         vec2 uv=projected.xy/projected.w;
         vec3 mirror=texture2D(tDiffuse,uv+slope*mix(.048,.0028,water)).rgb;
         // Keep small specular highlights from sparkling on dry concrete.
         mirror=mix(min(mirror,vec3(.9)),mirror,water);
         float spec=smoothstep(.01,.41,irradiance.g)*mix(.009+.019*damp,.13+.74*fresnel,water);
-        vec3 color=mix(dry,mirror,spec);
+        vec3 color=mix(dry,mirror,spec*mix(.35,1.,pool));
+        // Bring the far floor into the same fog as the foot of the walls.
+        float fog=smoothstep(3.5,27.,distance(cameraPosition,world));
+        color=mix(color,vec3(.033,.04,.047),fog*smoothstep(4.,9.,length(p)));
         gl_FragColor=vec4(color,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -73,6 +77,17 @@ export function wetFloor(stone, normal, ground) {
     bump: { value: normal },
     ground: { value: ground },
   })
+  // Atmosphere uses layer 1. The mirror sees only the static scene on
+  // layer 0, so its texture remains valid while the camera is stationary.
+  const reflect = floor.onBeforeRender
+  const view = new T.Matrix4(),
+    projection = new T.Matrix4()
+  floor.onBeforeRender = function (renderer, scene, camera, ...rest) {
+    if (view.equals(camera.matrixWorld) && projection.equals(camera.projectionMatrix)) return
+    view.copy(camera.matrixWorld)
+    projection.copy(camera.projectionMatrix)
+    reflect.call(this, renderer, scene, camera, ...rest)
+  }
   floor.rotation.x = -Math.PI / 2
   floor.position.set(0, 0.014275, -5)
   return floor

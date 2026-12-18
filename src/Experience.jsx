@@ -110,14 +110,14 @@ export default function Experience() {
       <primitive object={floor} />
       <primitive object={car} position={[0, -0.006, 0]} rotation={[0, 0.78, 0]} />
       <Haze />
-      <fog attach="fog" args={['#26323c', 6, 38]} />
-      <hemisphereLight args={['#f4f6ff', '#908778', 0.23]} />
-      <directionalLight position={[4.3, 4.5, -10]} color="#ffd399" intensity={0.42} />
-      <pointLight position={[-3, 2, 3]} intensity={7} color="#d7eaff" />
-      <pointLight position={[2, 3, 2.5]} intensity={6} color="#fff6e9" />
+      <fog attach="fog" args={['#33383d', 3.5, 27]} />
+      <hemisphereLight args={['#f4f6ff', '#908778', 0.055]} />
+      <directionalLight position={[4.3, 4.5, -10]} color="#ffd399" intensity={0.12} />
+      <pointLight position={[-3, 2, 3]} intensity={15} distance={6} color="#d7eaff" />
+      <pointLight position={[2, 3, 2.5]} intensity={14} distance={6} color="#fff6e9" />
       <EffectComposer multisampling={4} disableNormalPass>
         <Bloom luminanceThreshold={0.92} intensity={0.21} luminanceSmoothing={0.32} height={300} />
-        <Vignette eskil={false} offset={0.12} darkness={0.74} />
+        <Vignette eskil={false} offset={0.12} darkness={1.04} />
       </EffectComposer>
       <PerspectiveCamera
         ref={cameraRef}

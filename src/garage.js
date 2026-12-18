@@ -29,12 +29,15 @@ function weather(shader, stone) {
    float gap=min(joint.x,joint.y);
    float dirt=clamp((.45-seep)*3.4+(.39-blot)*3.4+.4-grit,0.,1.);
    float wet=max(exp(-gap*4.),exp(-site.y*1.6));
-   float colony=texture2D(stone,p*vec2(.19,.34)).r;
-   float moss=smoothstep(.39,.74,wet*.68+dirt*.44+(.43-colony)*1.75+.35*(.45-grit));
+   // Broad colonies with ragged edges, restricted to damp patches.
+   float patchNoise=texture2D(stone,p*vec2(.075,.14),3.).r;
+   float fleck=texture2D(stone,p*vec2(.19,.34)).r;
+   float colony=smoothstep(.43,.58,.32+(.39-patchNoise)*2.9+(.42-fleck)*.78);
+   float moss=colony*smoothstep(.38,.85,wet*.63+dirt*.39+.36*(.45-grit));
    float seam=smoothstep(.006,.021,gap+.01*(grit-.4));
    float hole=smoothstep(.017,.031,length((fract(p/vec2(.7,.69))-.5)*vec2(.7,.69)));
    vec3 cement=vec3(.86,.84,.78)*clamp(.29+(grit-.32)*1.32,.07,.7);
-   diffuseColor.rgb=mix(cement,vec3(.107,.166,.027)*(.57+grit),moss);
+   diffuseColor.rgb=mix(cement,vec3(.085,.1,.048)*(.57+grit),moss);
    diffuseColor.rgb*=(1.-.63*dirt)*(.1+.9*seam)*(.25+.75*hole)*(1.-wet*.36);
    float angle=atan(radial.x,radial.y);
    if((angle> -2.78 && angle<-.11)||(angle>.1 && angle<1.94)){
@@ -56,8 +59,8 @@ export function finishRoom(room, stone, walls) {
       m.metalness = 0
       m.roughness = 0.91
       m.lightMap = walls
-      m.lightMapIntensity = 9
-      m.envMapIntensity = 0.17
+      m.lightMapIntensity = 4.5
+      m.envMapIntensity = 0.045
       m.onBeforeCompile = (shader) => weather(shader, stone)
     }
     if (m.name === 'light-glow') {
@@ -150,6 +153,11 @@ export function services() {
   }
   return new T.Mesh(
     mergeGeometries(batch),
-    new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.39, roughness: 0.59 }),
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      envMapIntensity: 0.22,
+      metalness: 0.39,
+      roughness: 0.59,
+    }),
   )
 }

@@ -4,7 +4,7 @@ Run `npm ci` with Node 22.12+ and start Vite with `npm run dev`. Drag the dot up
 
 ## Measuring the tour
 
-Use `npm run build` and `npm run preview` for profiling. Development loads Theatre Studio. Run `npm run lint` and then `npm run smoke` against a fresh build. The smoke test starts its own preview and uses locally installed Chrome to check idle draws, a short drag, portrait resizing, keyboard playback and reset.
+Use `npm run build` and `npm run preview` for profiling. Development loads Theatre Studio. Run `npm run lint` and then `npm run smoke` against a fresh build. The smoke test starts its own preview and uses locally installed Chrome to check continuous weather at rest and faster weather in motion, a short drag, portrait resizing, keyboard playback and reset.
 
 The baseline is commit `c90a67b`. Sizes use decimal MB. Chrome ran locally in a fresh browser context for each Vite production preview at 960 × 540.
 
@@ -14,8 +14,8 @@ The baseline is commit `c90a67b`. Sizes use decimal MB. Chrome ran locally in a 
 | Triangles stored in GLBs | 1,443,663 | 654,293 | 83,634 |
 | Cold page transfer | 204.55 MB | 8.06 MB | 5.34 MB |
 | First animation frame after a large WebGL draw | 5.16 s | 1.79 s | 0.76 s |
-| Indexed draws in the opening frame after warmup | 310 | 65 | 174 |
-| Rendered frames in a subsequent three seconds at rest | 188 | 0 | 0 |
+| Indexed draws in the opening frame after warmup | 310 | 65 | 90 |
+| Rendered frames in a subsequent three seconds at rest | 188 | 0 | 75 |
 
 These single runs used different scenes. Sum Chrome Network.loadingFinished encodedDataLength through three seconds after the first animation frame following a drawElements call with over 10,000 indices. The Mustang's reflection capture can trigger this marker during initialization, before the whole scene is ready. Group drawElements calls by document.timeline.currentTime for the draw counts. The Mustang rendered 360 frames over 6.01 seconds in the moving sample. Test physical phones separately.
 
@@ -25,7 +25,7 @@ The GT2 RS is preserved in the source scene. Commit 03d8c8f contains the Carrera
 
 The original round basement, ramp and five angled tube lights come from `source-assets/compressed.glb`. The asset pipeline removes the GT2 RS, cleans collapsed triangles and adds a second UV set for baked lighting. The room uses a shared concrete texture with procedural joint grime and moss. Pipes, electrical cabinets and suspended cables share one additional mesh.
 
-The car reflects a one-time cube capture of the basement. A separate 896 × 512 mirrored view updates the puddles on rendered frames. Mist and two ceiling leaks animate during the tour without requesting additional idle frames. Cycles bakes contact shadows, overhead fill and perimeter lighting. Moving the car or changing the room geometry requires a new bake.
+The car reflects a one-time cube capture of the basement. A separate 896 × 512 mirrored view updates the puddles on rendered frames. Rain and mist run at roughly 24 fps while the camera is stationary. Both use a shared clock driven by smoothed camera travel with a minimum rate at rest. When the tab is hidden, the weather timer stops requesting renders. Layer 1 contains the moving atmosphere and is excluded from the mirrored view so the floor can reuse its reflection until the camera moves or its projection changes. This saves the second scene pass while stationary. Moving shots use more draws (153 in the sampled tour frame). Cycles bakes contact shadows, overhead fill and perimeter lighting. Moving the car or changing the room geometry requires a new bake.
 
 ## Building assets
 
