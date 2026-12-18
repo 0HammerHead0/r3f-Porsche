@@ -1,0 +1,17 @@
+2023 Porsche 911 GT3 RS 2.7 Carrera Tribute 992 by Ddiaz Design
+https://sketchfab.com/ddiaz-design
+https://sketchfab.com/3d-models/2023-porsche-911-gt3-rs-27-carrera-tribute-992-f17a982d5d8a4d97baef4b00b51a4e9a
+GLB from https://github.com/Nissmo89/Supercar-Vault-3D/tree/main/models
+
+Original and adapted car model licensed under CC BY-NC-SA 4.0
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+Changes include scale, batching, Draco compression, paint, glass and light materials.
+
+2005 Ford Mustang GT by Ricy (https://sketchfab.com/ngon_3d)
+https://sketchfab.com/3d-models/2005-ford-mustang-gt-26b6b60cf2804370ac3c64424242dc1f
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+GLB sourced from https://github.com/nesdesignco/FormDrive/blob/main/public/models/mustang-2005.glb
+Adaptations include mesh batching, texture compression, graphite paint,
+glazing, lighting and placement in a custom garage.

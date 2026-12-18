@@ -1,490 +1,112 @@
-import React, { useRef, useState, useEffect } from 'react';
-import { useFrame, useThree, useLoader } from '@react-three/fiber';
-import { OrbitControls, useGLTF, Text, Environment, AdaptiveDpr, BakeShadows, PerformanceMonitor, MeshReflectorMaterial } from '@react-three/drei';
-import { EffectComposer, Bloom, DepthOfField, Vignette, DotScreen, Noise, SSAO, SMAA, GodRays, FXAA, Sepia, SelectiveBloom, ShockWave, HueSaturation, Scanline, Autofocus, LensFlare } from '@react-three/postprocessing';
-import * as THREE from 'three';
-import PropTypes from 'prop-types';
-import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
-import { getProject, val } from '@theatre/core';
-import { editable as e, SheetProvider, PerspectiveCamera, useCurrentSheet } from "@theatre/r3f";
-import { TextureLoader } from 'three';
-import { useScroll, useTexture, Html } from '@react-three/drei';
-import statefinal from '../public/json/state-final.json';
-import { gsap } from 'gsap';
+/* eslint-disable react/no-unknown-property */
+import { vehicleProps } from './vehicles'
+import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useFrame, useLoader, useThree } from '@react-three/fiber'
+import { useGLTF, PerspectiveCamera } from '@react-three/drei'
+import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
+import * as T from 'three'
+import { val } from '@theatre/core'
+import { sampleTour } from './cameraPath'
+import TourTitles from './TourTitles'
+import { useCurrentSheet } from '@theatre/r3f'
+import { finishRoom, services } from './garage'
+import { wetFloor } from './floor'
+import Haze from './Haze'
+import { useTour } from './useTour'
 
-const demoSheet = getProject('Demo Project', { state: statefinal }).sheet('Demo Sheet');
+const basement = '/models/studio.glb'
+useGLTF.preload(basement, '/draco/', false)
+useLoader.preload(T.TextureLoader, '/textures/concrete-color.webp')
+useLoader.preload(T.TextureLoader, '/textures/concrete-normal.webp')
 
-function Model({ envMap }) {
-  const gltf = useGLTF('models/compressed.glb');
-  const model = gltf.scene;
-  model.traverse((child) => {
-    if (child.isMesh) {
-      child.castShadow = true;
-      child.receiveShadow = true;
-      if (child.name.startsWith("Cube") || child.name.startsWith("string")) {
-        child.castShadow = false;
-        child.material.toneMapped = false;
-      }
-      if (!child.name.startsWith("Env") && !child.name.startsWith("Cube") && !child.name.startsWith("string")) {
-        child.material.envMap = envMap;
-        child.material.envMapIntensity = 0.7;
-        child.material.side = THREE.DoubleSide;
-      }
-      if (child.name.startsWith("Env001")) {
-        child.material.side = THREE.DoubleSide;
-        child.material.envMap = envMap;
-        child.material.envMapIntensity = 0.1;
-      }
+export default function Experience({ vehicle }) {
+  const { scene: car } = useGLTF(vehicle.model, '/draco/', false)
+  const stone = useLoader(T.TextureLoader, '/textures/concrete-color.webp')
+  const normal = useLoader(T.TextureLoader, '/textures/concrete-normal.webp')
+  const [ground, walls] = useLoader(T.TextureLoader, vehicle.lightmaps)
+  const { scene: room } = useGLTF(basement, '/draco/', false)
+  const fixtures = useMemo(services, [])
+  const floor = useMemo(() => wetFloor(stone, normal, ground), [stone, normal, ground])
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  useLayoutEffect(() => {
+    stone.colorSpace = ground.colorSpace = T.SRGBColorSpace
+    for (const map of [stone, normal]) {
+      map.wrapS = map.wrapT = T.RepeatWrapping
+      map.anisotropy = 8
     }
-  });
-  return <primitive object={gltf.scene} />;
+    finishRoom(room, stone, walls)
+    car.traverse((child) => {
+      if (!child.isMesh) return
+      const m = child.material
+      m.forceSinglePass = true
+      vehicle.finish(m)
+    })
+    // Capture the basement and strip lights once, without the car
+    // or the planar reflector feeding back into their own environment.
+    const cube = new T.WebGLCubeRenderTarget(512, { type: T.HalfFloatType })
+    const probe = new T.CubeCamera(0.05, 30, cube)
+    probe.position.y = 0.94
+    car.visible = floor.visible = false
+    probe.update(gl, scene)
+    car.visible = floor.visible = true
+    scene.environment = cube.texture
+    return () => {
+      scene.environment = null
+      // The loader retains decoded assets for quick returns. Release GPU
+      // resources belonging only to the outgoing car, including its shadow maps.
+      const resources = new Set([ground, walls])
+      car.traverse((child) => {
+        if (!child.isMesh) return
+        resources.add(child.geometry)
+        resources.add(child.material)
+        for (const value of Object.values(child.material)) {
+          if (value?.isTexture) resources.add(value)
+        }
+      })
+      resources.forEach((resource) => resource.dispose())
+      cube.dispose()
+      floor.geometry.dispose()
+      floor.dispose()
+      fixtures.geometry.dispose()
+      fixtures.material.dispose()
+    }
+  }, [vehicle, car, room, walls, fixtures, floor, stone, normal, ground, gl, scene])
+  const sheet = useCurrentSheet()
+  const cameraRef = useRef()
+  const shot = useMemo(() => new Float64Array(4), [])
+  const duration = val(sheet.sequence.pointer.length)
+  useTour(sheet)
+  useFrame(() => {
+    const camera = cameraRef.current
+    const [degrees, radius, height, fov] = sampleTour(sheet.sequence.position / duration, shot)
+    const angle = T.MathUtils.degToRad(degrees)
+    camera.position.set(Math.sin(angle) * radius, height, Math.cos(angle) * radius)
+    camera.fov = fov
+    camera.zoom = Math.min(1.22, camera.aspect / 1.08)
+    camera.updateProjectionMatrix()
+    camera.lookAt(0, 0.51 - 0.41 * T.MathUtils.smootherstep(sheet.sequence.position, 10.25, duration), 0)
+  }, -1)
+  return (
+    <>
+      <primitive object={room} />
+      <primitive object={fixtures} />
+      <primitive object={floor} />
+      <primitive object={car} position={[0, vehicle.offset, 0]} rotation={[0, 0.78, 0]} />
+      <Haze />
+      <TourTitles vehicle={vehicle} />
+      <fog attach="fog" args={['#33383d', 3.5, 27]} />
+      <hemisphereLight args={['#f4f6ff', '#908778', 0.055]} />
+      <directionalLight position={[4.3, 4.5, -10]} color="#ffd399" intensity={0.12} />
+      <pointLight position={[-3, 2, 3]} intensity={15} distance={6} color="#d7eaff" />
+      <pointLight position={[2, 3, 2.5]} intensity={14} distance={6} color="#fff6e9" />
+      <EffectComposer multisampling={4} disableNormalPass>
+        <Bloom luminanceThreshold={0.92} intensity={0.21} luminanceSmoothing={0.32} height={300} />
+        <Vignette eskil={false} offset={0.12} darkness={1.04} />
+      </EffectComposer>
+      <PerspectiveCamera ref={cameraRef} makeDefault position={[2, 1, 2]} fov={40} />
+    </>
+  )
 }
 
-Model.propTypes = {
-  envMap: PropTypes.object.isRequired,
-};
-
-export default function Experience() {
-  const { gl } = useThree();
-  const bloomLayer = useRef();
-  const [envMap, setEnvMap] = useState(null);
-
-  useEffect(() => {
-    bloomLayer.current = new THREE.Layers();
-    bloomLayer.current.set(1);
-    const pmremGenerator = new THREE.PMREMGenerator(gl);
-    const hdrTexture = new RGBELoader().load('hdri/final.hdr', (texture) => {
-      const newEnvMap = pmremGenerator.fromEquirectangular(texture).texture;
-      newEnvMap.needsUpdate = true;
-      setEnvMap(newEnvMap);
-      texture.dispose();
-      pmremGenerator.dispose();
-    });
-
-    return () => {
-      pmremGenerator.dispose();
-    };
-  }, [gl]);
-  const [roughness, normal, color, height, ao, opacity] = useLoader(TextureLoader, [
-    "textures/concrete-roughness.jpg",
-    "textures/concrete-normal.png",
-    "textures/concrete-color.jpg",
-    "textures/concrete-height.png",
-    "textures/concrete-ao.jpg",
-    "textures/concrete-opacity.jpg"
-  ]);
-  useEffect(() => {
-    // Load textures and set parameters
-
-    [normal, roughness, color, height, ao].forEach((texture) => {
-      texture.wrapS = THREE.RepeatWrapping;
-      texture.wrapT = THREE.RepeatWrapping;
-      texture.repeat.set(4, 4);
-    });
-
-    const textures = { normal, roughness, color, height, ao, opacity };
-
-    return () => {
-      // Clean up textures
-      Object.values(textures).forEach((texture) => {
-        texture.dispose();
-      });
-    };
-  }, []);
-
-
-
-
-  const bias= -0.001;
-
-
-  const sheet = useCurrentSheet();
-  const scroll = useScroll();
-  const cameraRef = useRef();
-  const unleash_the = useRef();
-  const thrill = useRef();
-  const porsche_911 = useRef();
-  const gt2rs = useRef();
-  let makeInvisible = true;
-  useFrame(()=>{
-    cameraRef.current.lookAt(0, 0, 0);
-    const currentTime = sheet.sequence.position;
-    if(currentTime >= 0.60 && currentTime <= 0.70 && makeInvisible){
-      makeInvisible=false;
-      const t2 = gsap.timeline();
-      t2.to(unleash_the.current.material,{
-      duration: 0.2, opacity: 0, ease: "power2.inOut"
-      },0)
-      t2.to(thrill.current.material,{
-      duration: 0.2, opacity: 0, ease: "power2.inOut"
-      },0)
-    }
-    if(currentTime<0.65) {
-      makeInvisible=true;
-      const t2=gsap.timeline();
-      t2.to(unleash_the.current.material,{
-      duration: 0.2, opacity: 1, ease: "power2.inOut"
-      },0)
-      t2.to(thrill.current.material,{
-      duration: 0.2, opacity: 1, ease: "power2.inOut"
-      },0)
-    }
-
-  })
-  const circle = document.querySelector('.circle');
-  var animationFraction = 0;
-  var animationStarted = false;
-  var animationTime = 0;  
-  var isDragging = false;
-  useEffect(() => {
-    const knob = document.querySelector('.knob');
-    isDragging = false;
-    isDragging = false;
-    const handleMouseDown = (event) => {
-      isDragging = true;
-      event.preventDefault();
-    };
-    var constrainedAngle = 0;
-    var knobRect = knob.getBoundingClientRect();    
-    var circleRect = circle.getBoundingClientRect();
-    var circleCenterX = circleRect.left + circleRect.width / 2;
-    var circleCenterY = circleRect.top + circleRect.height / 2;
-    var radius = circleRect.width / 2;
-    const opacity_factor = 4;
-    const handleMouseMove = (event) => {
-      if (isDragging && !animationStarted) {
-        circleRect = circle.getBoundingClientRect();
-        circleCenterX = circleRect.left + circleRect.width / 2;
-        circleCenterY = circleRect.top + circleRect.height / 2;
-        const angle = Math.atan2(-event.clientY + circleCenterY, event.clientX - circleCenterX);
-        constrainedAngle = 2*Math.PI - Math.max(0, Math.min(angle, Math.PI));
-        let fraction = (Math.PI*2 - constrainedAngle)/(Math.PI);
-        const sequenceLength = val(sheet.sequence.pointer.length);
-        sheet.sequence.position = fraction*sequenceLength/8;
-        circle.style.opacity = (1-opacity_factor*fraction);
-        const newX = circleCenterX + Math.cos(constrainedAngle) * (circleRect.width / 2 -1);
-        const newY = circleCenterY + Math.sin(constrainedAngle) * (circleRect.height / 2 -1 );
-        knob.style.left = newX - knobRect.width /2 + 'px';
-        knob.style.top = newY - knobRect.height /2 + 'px';
-        if(fraction>=0.25 && fraction<=0.35){
-           const temp_fraction = fraction - 0.25;
-           knob.style.opacity = 1 - temp_fraction*10; 
-          }
-        if(fraction>0.36){
-          knob.style.opacity = 0;
-          circle.style.opacity = 0;
-          animationFraction = fraction;
-          animationTime = sheet.sequence.position;
-          animationStarted = true;
-          const reset = document.querySelector('.reset');
-          gsap.to(reset,{
-            opacity: 0,
-            duration: 1, ease: "power2.inOut"
-          },0)
-
-          animateScene();
-        }
-      }
-    };
-    const handleMouseUp = () => {
-      if(isDragging){
-        const temp_obj = {angle:constrainedAngle};
-        const targetAngle = Math.PI * 2;
-        if(animationStarted) return;
-        gsap.to(temp_obj, {
-          duration: 1,
-          angle: targetAngle,
-          ease: "bounce",
-          onUpdate: () => {
-            if(animationStarted)
-            {
-              gsap.killTweensOf(temp_obj);
-              return;
-            }
-            circleRect = circle.getBoundingClientRect();
-            circleCenterX = circleRect.left + circleRect.width / 2;
-            circleCenterY = circleRect.top + circleRect.height / 2;
-            const newX = circleCenterX + Math.cos(temp_obj.angle) * (circleRect.width / 2 -1);
-            const newY = circleCenterY + Math.sin(temp_obj.angle) * (circleRect.height / 2 -1 );
-            knob.style.left = newX - knobRect.width /2 + 'px';
-            knob.style.top = newY - knobRect.height /2+ 'px';
-            let fraction = (Math.PI*2 - temp_obj.angle)/(Math.PI);
-            const sequenceLength = val(sheet.sequence.pointer.length);
-            sheet.sequence.position = fraction*sequenceLength/8;
-            circle.style.opacity = (1-opacity_factor*fraction);
-            
-            if(fraction>=0.25 && fraction<=0.35){
-              const temp_fraction = fraction - 0.25;
-              knob.style.opacity = 1 - temp_fraction*10; 
-            }
-          }
-        });
-      }
-      if(isDragging){
-        const temp_obj = {angle:constrainedAngle};
-        const targetAngle = Math.PI * 2;
-        if(animationStarted) return;
-        gsap.to(temp_obj, {
-          duration: 1,
-          angle: targetAngle,
-          ease: "bounce",
-          onUpdate: () => {
-            if(animationStarted)
-            {
-              gsap.killTweensOf(temp_obj);
-              return;
-            }
-            circleRect = circle.getBoundingClientRect();
-            circleCenterX = circleRect.left + circleRect.width / 2;
-            circleCenterY = circleRect.top + circleRect.height / 2;
-            const newX = circleCenterX + Math.cos(temp_obj.angle) * (circleRect.width / 2 -1);
-            const newY = circleCenterY + Math.sin(temp_obj.angle) * (circleRect.height / 2 -1 );
-            knob.style.left = newX - knobRect.width /2 + 'px';
-            knob.style.top = newY - knobRect.height /2+ 'px';
-            let fraction = (Math.PI*2 - temp_obj.angle)/(Math.PI);
-            const sequenceLength = val(sheet.sequence.pointer.length);
-            sheet.sequence.position = fraction*sequenceLength/8;
-            circle.style.opacity = (1-opacity_factor*fraction);
-            
-            if(fraction>=0.25 && fraction<=0.35){
-              const temp_fraction = fraction - 0.25;
-              knob.style.opacity = 1 - temp_fraction*10; 
-            }
-          }
-        });
-      }
-      isDragging = false;
-    };
-    knob.addEventListener('mousedown', handleMouseDown);
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
-    return () => {
-      knob.removeEventListener('mousedown', handleMouseDown);
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-    };
-  }, [circle]);
-  var sequenceLength = val(sheet.sequence.pointer.length);
-  var lastTextAnimationFlag = false;
-  function animateScene() {
-    sheet.sequence.position = animationTime;
-    if (animationTime <= sequenceLength) {
-      animationTime+= 0.02;
-      if(animationTime>11.5 &&  !lastTextAnimationFlag){
-        lastTextAnimationFlag = true;
-        const t2 = gsap.timeline();
-        t2.to(porsche_911.current.material,{
-        duration: 1, opacity: 1, ease: "power2.inOut"
-        },0)
-        t2.to(gt2rs.current.material,{
-        duration: 1, opacity: 1, ease: "power2.inOut"
-        },0)
-        
-      }
-      requestAnimationFrame(animateScene);
-    }
-    else{
-      const reset = document.querySelector('.reset');
-      gsap.to(reset,{
-        opacity: 1,
-        duration: 1, ease: "power2.inOut"
-      },0)
-      animateFooter();
-    }
-
-  }
-  function resetAnimations(){
-    if(sheet.sequence.position>0)
-    {
-      const t2 = gsap.timeline();
-      t2.to(porsche_911.current.material,{
-      duration: 1, opacity: 0, ease: "power2.inOut"
-      },0)
-      t2.to(gt2rs.current.material,{
-      duration: 1, opacity: 0, ease: "power2.inOut"
-      },0)
-      const t3 = gsap.timeline();
-      t3.to(unleash_the.current.material,{
-      duration: 0.2, opacity: 1, ease: "power2.inOut"
-      },0)
-      t3.to(thrill.current.material,{
-      duration: 0.2, opacity: 1, ease: "power2.inOut"
-      },0)
-      sheet.sequence.position = 0;
-      animationTime = 0;
-      animationFraction = 0;
-      animationStarted = false;
-      lastTextAnimationFlag = false;
-      const knob = document.querySelector('.knob');
-      const circle = document.querySelector('.circle');
-      const centerText = document.querySelector('.centerText');
-      const readMore = document.querySelector('.readMore');
-      const share = document.querySelector('.share');
-      const mouse = document.querySelector('.mouse');
-      const timeline = gsap.timeline();
-      const obj = {left: 45, opacity: 1};
-      timeline.to(share,
-      {
-        left: 40,
-        duration: 1,
-        ease: "power2.inOut"
-      },0)
-      timeline.to(mouse, {
-        opacity: 0,
-        duration: 0.5, ease: "power2.inOut"
-      },0.4)
-      timeline.to(obj,{
-        left:40,
-        opacity: 0,
-        duration: 1, ease: "power2.inOut",
-        onUpdate: () => {
-          centerText.style.left = obj.left + '%';
-          centerText.style.opacity = obj.opacity;
-        }
-        },0.2)
-      timeline.to(readMore,{
-        opacity: 0,
-        duration: 1, ease: "power2.inOut"
-      },0.2)
-      timeline.to(knob,{
-        opacity: 1,
-        duration: 1, ease: "power2.inOut"
-      },0.5)
-      timeline.to(circle,{
-        opacity: 1,
-        duration: 1, ease: "power2.inOut"
-      },0.5)
-      const circleRect = circle.getBoundingClientRect();
-      const knobRect = knob.getBoundingClientRect();
-      const circleCenterX = circleRect.left + circleRect.width / 2;
-      const circleCenterY = circleRect.top + circleRect.height / 2;
-      const newX = circleCenterX + Math.cos(Math.PI*2) * (circleRect.width / 2 -1);
-      const newY = circleCenterY + Math.sin(Math.PI*2) * (circleRect.height / 2 -1 );
-      knob.style.left = newX - knobRect.width /2 + 'px';
-      knob.style.top = newY - knobRect.height /2+ 'px';
-    }
-
-  }
-  var reset = document.querySelector('.reset');
-  reset.addEventListener('click',resetAnimations);
-
-  function animateFooter(){
-    const centerText = document.querySelector('.centerText');
-    const readMore = document.querySelector('.readMore');
-    const centerTextObj = {left: 40, opacity: 0};
-    const share = document.querySelector('.share');
-    const mouse = document.querySelector('.mouse');
-    const timeline = gsap.timeline();
-    timeline.to(share,
-    {
-      left: 120,
-      duration: 1,
-      ease: "power2.inOut"
-    },0)
-    timeline.to(mouse,{
-      opacity: 1,duration: 0.5, ease: "power2.inOut"
-    },0.4)
-    timeline.to(centerTextObj,{
-     left:45,
-      opacity: 1,
-     duration: 1, ease: "power2.inOut",
-     onUpdate: () => {
-      centerText.style.left = centerTextObj.left + '%';
-      centerText.style.opacity = centerTextObj.opacity;
-     }
-    },0.2)
-    timeline.to(readMore,{
-      opacity: 1,
-      duration: 1, ease: "power2.inOut"
-    },0.2)
-
-  }
-    return (
-      <>
-        <e.mesh receiveShadow theatreKey='floor' rotation={[-Math.PI/2, 0,0]}>
-          <planeGeometry args={[2,2]}/>
-          <MeshReflectorMaterial
-            roughnessMap = {roughness}
-            normalMap = {normal}
-            map = {color}
-            aoMap = {ao}
-            displacementMap = {height}
-            alphaMap = {opacity}
-            blur={[10, 10]}
-            resolution ={1024}
-            mixBlur={1}
-            mixStrength={5}
-            mixContrast={1.3}
-            metalness={0.9}
-            depthScale={1}
-            minDepthThreshold={0}
-            maxDepthThreshold={0.5}
-            depthToBlurRatioBias={10}
-            roughness={1}
-            mirror={0}
-          />
-        </e.mesh>
-        <e.group theatreKey="unleash-the" position={[0,0,0]} rotation={[0,0,0]} scale={[1,1,1]}>
-          <Text  ref={unleash_the}  font={"typeface/TrinosStencil.ttf"}>
-            UNLEASH the
-            <meshStandardMaterial attach="material" color="white" emissive="white" emissiveIntensity={1.5} side={THREE.DoubleSide}/>
-          </Text>
-        </e.group>
-        <e.group theatreKey="thrill" position={[0,0,0]} rotation={[0,0,0]} scale={[1,1,1]}>
-          <Text  ref={thrill} font={"typeface/TrinosStencil.ttf"}>
-            THRILL
-            <meshStandardMaterial attach="material" color="white" emissive="white" emissiveIntensity={1.5} side={THREE.DoubleSide}/>
-          </Text>
-        </e.group>
-        <e.group theatreKey="Porsche-911" position={[0,0,0]} rotation={[0,0,0]} scale={[1,1,1]}>
-          <Text  ref={porsche_911} font={"typeface/911.ttf"}>
-            PORSCHE{'\n'}911
-            <meshStandardMaterial attach="material" opacity={0} color="white" emissive="white" emissiveIntensity={1.75} side={THREE.DoubleSide}/>
-          </Text>
-        </e.group>
-        <e.group theatreKey="GT2-RS" position={[0,0,0]} rotation={[0,0,0]} scale={[1,1,1]}>
-          <Text ref={gt2rs} font={"typeface/911.ttf"}>
-            GT3 R
-            <meshStandardMaterial attach="material" opacity={0} color="white" emissive="white" emissiveIntensity={1.75} side={THREE.DoubleSide}/>
-          </Text>
-        </e.group>
-        <fog attach="fog" color={new THREE.Color('#a3a3a3')} near={3} far={30} />
-        <e.ambientLight theatreKey="AmbientLight" intensity={0.02}/>
-        <e.spotLight theatreKey="SpotLight"
-          castShadow 
-          position={[0, 10, 0]}
-          angle={Math.PI / 10}
-          penumbra={1} decay={1.7}
-          distance={15} intensity={50}
-          shadow-bias={-0.001}
-          shadow-mapSize-width={2048} 
-          shadow-mapSize-height={2048} 
-          shadow-filter={THREE.PCFSoftShadowMap}
-          shadow-camera-near={1}
-          shadow-camera-far={20} 
-          fov={30}
-        />
-        <e.pointLight theatreKey="tubelight-enhance" castShadow={false}/>
-        <e.pointLight theatreKey="PointLight2" castShadow={false}  shadow-bias={bias} />
-        <e.pointLight theatreKey="PointLight4" castShadow={false}  shadow-bias={bias} />
-        <e.pointLight theatreKey="PointLight7" castShadow={false}  shadow-bias={bias} />
-        <e.pointLight theatreKey="PointLight8" castShadow={false}  shadow-bias={bias} />
-        <e.pointLight theatreKey="PointLight9" castShadow={false}  shadow-bias={bias} />
-        <e.pointLight theatreKey="PointLight10" castShadow={false} shadow-bias={bias} />
-        <e.group theatreKey="Model">
-          <Model receiveShadow castShadow envMap={envMap}/>
-        </e.group>
-        <BakeShadows />
-        <AdaptiveDpr pixelated />
-        <PerformanceMonitor />
-        <EffectComposer>
-          {/* <DotScreen angle={0} opacity={0.001} scale={0.8}   /> */}
-          <Bloom luminanceThreshold={0} luminanceSmoothing={10} height={300} />
-          {/* <DepthOfField focusDistance={1} focalLength={0} bokehScale={3} height={1000} /> */}
-          <Vignette eskil={false} offset={0} darkness={1.1} />
-            <SMAA />
-        </EffectComposer>
-        <PerspectiveCamera ref={cameraRef} makeDefault theatreKey='PerspectiveCamera' position={[2, 1, 2]} fov={40} />
-      </>
-    )
-}
+Experience.propTypes = vehicleProps
